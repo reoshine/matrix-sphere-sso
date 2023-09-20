@@ -1,0 +1,23 @@
+spring:
+  rpc:
+    group: ${spring.application.name}-service
+    version: 1.0.0
+#  redis:
+#    lettuce:
+#      pool:
+#        max-active: 8
+#        max-idle: 8
+#        min-idle: 1
+#        max-wait: 30000
+#        enabled: on
+#  data:
+#    redis:
+#      host: 192.168.0.51
+#      port: 6379
+#      password: lx90150..
+
+
+
+mybatis-plus:
+  global-config:
+    banner: false

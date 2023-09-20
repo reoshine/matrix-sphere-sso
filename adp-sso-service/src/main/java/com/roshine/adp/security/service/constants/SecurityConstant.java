@@ -1,0 +1,103 @@
+package com.roshine.adp.security.service.constants;
+
+/**
+ * @author roshine
+ * @version 1.0.0
+ * @date 2022-06-19 10:40
+ * @description
+ */
+public class SecurityConstant {
+
+    /**
+     * ado-sso地址前缀
+     */
+    public final static String ADP_SSO_URI_PREFIX = "http://127.0.0.1:7001";
+
+    /**
+     * Token前缀 注意：带空格
+     */
+    public static final String BEARER = "Bearer ";
+
+    /**
+     * 存放Token的Header Key
+     */
+    public static final String HEADER_STRING = "Authorization";
+
+    /**
+     * 登录页面
+     */
+    public final static String LOGIN_PAGE = "login";
+
+    /**
+     * 去登录页地址
+     */
+    public final static String LOGIN_URI = "/sso/login";
+
+    /**
+     * 去登录页地址
+     */
+    public final static String CLIENT_LOGIN_URI = "/client/login";
+
+    /**
+     * 认证成功回调地址
+     */
+    public static final String LOGIN_CALLBACK_URI = "/sso/callback";
+
+    /**
+     * 表单登录请求
+     */
+    public final static String LOGIN_PROCESSING_URI = "/authentication/login";
+
+    /**
+     * 认证url
+     */
+    public static final String OAUTH_AUTHORIZE_URL = ADP_SSO_URI_PREFIX + "/oauth2/authorize";
+
+    /**
+     * 获取token url
+     */
+    public final static String OAUTH_TOKEN_URL = ADP_SSO_URI_PREFIX + "/oauth2/token";
+
+
+    /**
+     * oauth2内省uri
+     */
+    public final static String OAUTH_INTROSPECT = "/oauth2/introspect";
+
+    /**
+     * 登出请求
+     */
+    public final static String LOGOUT_URL = "/sso/logout";
+
+    /**
+     * 跳过校验的uri
+     */
+    public final static String[] IGNORE_URI = {"/swagger-resources", "/**/doc.html", "/webjars/**", "/favicon.ico",
+            "/v2/api-docs", "/v2/api-docs/**", "classpath:/META-INF/resources/**",
+            LOGIN_PAGE, LOGIN_PROCESSING_URI, LOGIN_URI, LOGIN_CALLBACK_URI, "/oauth2/**", "/login/**", LOGOUT_URL};
+
+    /**
+     * redisToken前缀
+     */
+    public final static String CACHE_TOKEN_PREFIX = "ADP-SSO:";
+
+    /**
+     * clientId
+     */
+    public final static String CLIENT_ID = "adp-management";
+
+    /**
+     * clientSecret
+     */
+    public final static String CLIENT_SECRET = "adp-management-secret";
+
+    /**
+     * access_token
+     */
+    public final static String ACCESS_TOKEN = "access_token";
+
+    /**
+     * refresh_token
+     */
+    public final static String REFRESH_TOKEN = "refresh_token";
+}

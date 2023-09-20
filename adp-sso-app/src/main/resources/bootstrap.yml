@@ -1,0 +1,21 @@
+spring:
+  profiles:
+    active: @profiles.active@
+  cloud:
+    nacos:
+      server-addr: 192.168.0.51:8848
+      config:
+        enabled: true
+        username: nacos
+        password: nacos
+        server-addr: 192.168.0.51:8848
+        namespace: ${spring.profiles.active}
+        group: ${spring.profiles.active}
+        file-extension: yaml
+        refresh-enabled: true
+        shared-configs:
+        - data-id: adp-sso.yaml
+          group: ${spring.profiles.active}
+          refresh: true
+
+
