@@ -1,4 +1,4 @@
-package com.roshine.adp.security.service.service.impl;
+package com.roshine.adp.security.service.service;
 
 import com.roshine.adp.base.core.utils.RedisUtils;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;

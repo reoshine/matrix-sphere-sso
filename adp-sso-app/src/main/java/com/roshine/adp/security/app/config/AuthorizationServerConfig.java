@@ -7,6 +7,7 @@ import com.roshine.adp.security.service.config.UUIDOAuth2TokenGenerator;
 import com.roshine.adp.security.service.constants.SecurityConstant;
 import com.roshine.adp.security.service.domain.AccAccountDO;
 import com.roshine.adp.security.service.serializer.AccountMixin;
+import com.roshine.adp.security.service.service.RedisOAuth2AuthorizationConsentService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,7 +21,6 @@ import org.springframework.security.jackson2.SecurityJackson2Modules;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.oidc.OidcScopes;
-import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationConsentService;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationConsentService;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
@@ -74,7 +74,6 @@ public class AuthorizationServerConfig {
                 // 当未登录时访问认证端点时重定向至login页面
                 .exceptionHandling((exceptions) -> exceptions.authenticationEntryPoint(
                         new LoginUrlAuthenticationEntryPoint(SecurityConstant.LOGIN_URI)));
-//        http.userDetailsService(accountService);
         return http.build();
     }
 
@@ -138,9 +137,7 @@ public class AuthorizationServerConfig {
                 .clientSettings(ClientSettings.builder().requireAuthorizationConsent(true).build())
                 .tokenSettings(tokenSettings())
                 .build();
-        // 基于db存储客户端，还有一个基于内存的实现 InMemoryRegisteredClientRepository
         JdbcRegisteredClientRepository registeredClientRepository = new JdbcRegisteredClientRepository(jdbcTemplate);
-        // 初始化客户端
         RegisteredClient repositoryByClientId = registeredClientRepository.findByClientId(registeredClient.getClientId());
         if (repositoryByClientId == null) {
             registeredClientRepository.save(registeredClient);
@@ -172,21 +169,14 @@ public class AuthorizationServerConfig {
     }
 
     /**
-     * 配置基于db的授权确认管理服务
+     * 配置基于Redis的授权确认管理服务
      *
-     * @param jdbcTemplate               db数据源信息
-     * @param registeredClientRepository 客户端repository
-     * @return JdbcOAuth2AuthorizationConsentService
+     * @return RedisOAuth2AuthorizationConsentService
      */
     @Bean
-    public OAuth2AuthorizationConsentService authorizationConsentService(JdbcTemplate jdbcTemplate, RegisteredClientRepository registeredClientRepository) {
-        return new JdbcOAuth2AuthorizationConsentService(jdbcTemplate, registeredClientRepository);
+    public OAuth2AuthorizationConsentService authorizationConsentService() {
+        return new RedisOAuth2AuthorizationConsentService();
     }
-
-//    @Bean
-//    public OAuth2AuthorizationConsentService authorizationConsentService() {
-//        return new RedisOAuth2AuthorizationConsentService();
-//    }
 
     /**
      * token设置，生成不透明token

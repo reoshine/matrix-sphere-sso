@@ -71,7 +71,6 @@ public class SsoController {
                 .execute()
                 .body();
         JSONObject parseObj = JSONUtil.parseObj(body);
-//        JSONObject parseObj = new JsonSerializer(new ObjectMapper()).deserialize(body, JSONObject.class);
         String accessToken = parseObj.getStr(SecurityConstant.ACCESS_TOKEN);
         String refreshToken = parseObj.getStr(SecurityConstant.REFRESH_TOKEN);
         log.info("accessToken = {}", accessToken);
