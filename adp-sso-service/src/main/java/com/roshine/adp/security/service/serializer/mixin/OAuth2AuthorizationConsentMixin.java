@@ -1,9 +1,10 @@
-package com.roshine.adp.security.service.serializer;
+package com.roshine.adp.security.service.serializer.mixin;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.roshine.adp.security.service.serializer.OAuth2AuthorizationConsentDeserializer;
 
 /**
  * @author roshine

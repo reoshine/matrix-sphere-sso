@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roshine.adp.base.core.utils.RedisUtils;
 import com.roshine.adp.security.service.serializer.JsonSerializer;
-import com.roshine.adp.security.service.serializer.OAuth2AuthorizationConsentMixin;
+import com.roshine.adp.security.service.serializer.mixin.OAuth2AuthorizationConsentMixin;
 import lombok.SneakyThrows;
 import org.springframework.security.jackson2.SecurityJackson2Modules;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;

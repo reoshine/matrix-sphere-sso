@@ -2,6 +2,11 @@ spring:
   rpc:
     group: ${spring.application.name}-service
     version: 1.0.0
+#  jackson:
+#    serialization:
+#      indent-output: true
+#    deserialization:
+#      unwrap-root-value: true
 
 mybatis-plus:
   global-config:

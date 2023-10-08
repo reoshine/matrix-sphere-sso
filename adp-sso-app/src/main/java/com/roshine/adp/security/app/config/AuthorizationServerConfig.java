@@ -1,15 +1,18 @@
 package com.roshine.adp.security.app.config;
 
-import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.cfg.HandlerInstantiator;
+import com.fasterxml.jackson.databind.Module;
 import com.roshine.adp.security.service.config.UUIDOAuth2RefreshTokenGenerator;
 import com.roshine.adp.security.service.config.UUIDOAuth2TokenGenerator;
 import com.roshine.adp.security.service.constants.SecurityConstant;
 import com.roshine.adp.security.service.domain.AccAccountDO;
-import com.roshine.adp.security.service.serializer.AccountMixin;
+import com.roshine.adp.security.service.serializer.mixin.AccountMixin;
 import com.roshine.adp.security.service.service.RedisOAuth2AuthorizationConsentService;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.json.SpringHandlerInstantiator;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.lob.DefaultLobHandler;
 import org.springframework.security.config.Customizer;
@@ -134,7 +137,7 @@ public class AuthorizationServerConfig {
                 .scope("message.read")
                 .scope("message.write")
                 // 客户端设置，设置用户需要确认授权
-                .clientSettings(ClientSettings.builder().requireAuthorizationConsent(true).build())
+                .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).build())
                 .tokenSettings(tokenSettings())
                 .build();
         JdbcRegisteredClientRepository registeredClientRepository = new JdbcRegisteredClientRepository(jdbcTemplate);
@@ -153,7 +156,7 @@ public class AuthorizationServerConfig {
      * @return JdbcOAuth2AuthorizationService
      */
     @Bean
-    public OAuth2AuthorizationService authorizationService(JdbcTemplate jdbcTemplate, RegisteredClientRepository registeredClientRepository) {
+    public OAuth2AuthorizationService authorizationService(JdbcTemplate jdbcTemplate, RegisteredClientRepository registeredClientRepository, AutowireCapableBeanFactory beanFactory) {
         JdbcOAuth2AuthorizationService auth2AuthorizationService = new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository);
         JdbcOAuth2AuthorizationService.OAuth2AuthorizationRowMapper authorizationRowMapper = new JdbcOAuth2AuthorizationService.OAuth2AuthorizationRowMapper(registeredClientRepository);
         authorizationRowMapper.setLobHandler(new DefaultLobHandler());
@@ -168,6 +171,18 @@ public class AuthorizationServerConfig {
         return auth2AuthorizationService;
     }
 
+//    @Bean
+//    public OAuth2AuthorizationService authorizationService(RedisConnectionFactory redisConnectionFactory,
+//                                                           RegisteredClientRepository clientRepository,
+//                                                           AutowireCapableBeanFactory beanFactory) {
+//        RedisTemplate<String, String> redisTemplate = new RedisTemplate<>();
+//        redisTemplate.setConnectionFactory(redisConnectionFactory);
+//        redisTemplate.setKeySerializer(StringRedisSerializer.UTF_8);
+//        redisTemplate.setValueSerializer(StringRedisSerializer.UTF_8);
+//        redisTemplate.afterPropertiesSet();
+//        return new RedisOAuth2AuthorizationService(redisTemplate, clientRepository, beanFactory);
+//    }
+
     /**
      * 配置基于Redis的授权确认管理服务
      *
@@ -176,6 +191,11 @@ public class AuthorizationServerConfig {
     @Bean
     public OAuth2AuthorizationConsentService authorizationConsentService() {
         return new RedisOAuth2AuthorizationConsentService();
+    }
+
+    @Bean
+    public HandlerInstantiator springBeanHandlerInstantiator(AutowireCapableBeanFactory beanFactory) {
+        return new SpringHandlerInstantiator(beanFactory);
     }
 
     /**
@@ -187,8 +207,8 @@ public class AuthorizationServerConfig {
     public TokenSettings tokenSettings() {
         return TokenSettings.builder()
                 .accessTokenFormat(OAuth2TokenFormat.REFERENCE)
-                .accessTokenTimeToLive(Duration.ofSeconds(30 * 60))
-                .refreshTokenTimeToLive(Duration.ofSeconds(30 * 60))
+                .accessTokenTimeToLive(Duration.ofSeconds(600))
+                .refreshTokenTimeToLive(Duration.ofSeconds(600))
                 .reuseRefreshTokens(true)
                 .build();
     }

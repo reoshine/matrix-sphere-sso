@@ -23,7 +23,7 @@ public class OAuth2AuthorizationConsentDeserializer extends JsonDeserializer<OAu
 
     private static final TypeReference<Set<GrantedAuthority>> SIMPLE_GRANTED_AUTHORITY_SET = new TypeReference<>() {};
 
-        @Override
+    @Override
     public OAuth2AuthorizationConsent deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
         ObjectMapper mapper = (ObjectMapper) jsonParser.getCodec();
         JsonNode jsonNode = mapper.readTree(jsonParser);

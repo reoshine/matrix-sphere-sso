@@ -6,7 +6,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.roshine.adp.security.service.constants.SecurityConstant;
-import com.roshine.adp.security.service.domain.Oauth2RegisteredClient;
+import com.roshine.adp.security.service.domain.OAuth2RegisteredClient;
 import com.roshine.adp.security.service.service.Oauth2RegisteredClientService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,13 +44,13 @@ public class SsoController {
 
     @GetMapping(SecurityConstant.CLIENT_LOGIN_URI)
     public RedirectView login() {
-        Oauth2RegisteredClient registeredClient = registeredClientService.loadClientByClientId(SecurityConstant.CLIENT_ID);
+        OAuth2RegisteredClient registeredClient = registeredClientService.loadClientByClientId(SecurityConstant.CLIENT_ID);
         String template = SecurityConstant.OAUTH_AUTHORIZE_URL + "?response_type=code&scope={}&client_id={}&state={}&redirect_uri={}";
         String authorizeUrl = StrUtil.format(template,
                 "message.write",
                 registeredClient.getClientId(),
                 "ok",
-                URLEncoder.encode(registeredClient.getRedirectUris(), StandardCharsets.UTF_8));
+                URLEncoder.encode(registeredClient.getRedirectUris().toString(), StandardCharsets.UTF_8));
         return new RedirectView(authorizeUrl);
     }
 
