@@ -2,6 +2,8 @@ package com.roshine.adp.security.service.domain;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.roshine.adp.security.service.deserializer.AccountDeserializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -25,6 +27,7 @@ import java.util.Set;
 @AllArgsConstructor
 @Accessors(chain = true)
 @TableName(value = "acc_account")
+@JsonDeserialize(using = AccountDeserializer.class)
 public class AccAccountDO extends BaseDO<AccAccountDO> implements UserDetails, CredentialsContainer {
 
     @Serial

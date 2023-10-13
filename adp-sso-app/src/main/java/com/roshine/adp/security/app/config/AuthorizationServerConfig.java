@@ -132,54 +132,6 @@ public class AuthorizationServerConfig {
         return registeredClientRepository;
     }
 
-//    /**
-//     * 配置基于db的oauth2的授权管理服务
-//     *
-//     * @param jdbcTemplate b数据源信息
-//     * @param registeredClientRepository 上边注入的客户端repository
-//     * @return JdbcOAuth2AuthorizationService
-//     */
-//    @Bean
-//    public OAuth2AuthorizationService authorizationService(JdbcTemplate jdbcTemplate, RegisteredClientRepository registeredClientRepository, AutowireCapableBeanFactory beanFactory) {
-//        JdbcOAuth2AuthorizationService auth2AuthorizationService = new JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository);
-//        JdbcOAuth2AuthorizationService.OAuth2AuthorizationRowMapper authorizationRowMapper = new JdbcOAuth2AuthorizationService.OAuth2AuthorizationRowMapper(registeredClientRepository);
-//        authorizationRowMapper.setLobHandler(new DefaultLobHandler());
-//        ObjectMapper objectMapper = new ObjectMapper();
-//        ClassLoader classLoader = JdbcOAuth2AuthorizationService.class.getClassLoader();
-//        List<Module> securityModules = SecurityJackson2Modules.getModules(classLoader);
-//        objectMapper.registerModules(securityModules);
-//        objectMapper.registerModule(new OAuth2AuthorizationServerJackson2Module());
-//        objectMapper.addMixIn(AccAccountDO.class, AccountMixin.class);
-//        authorizationRowMapper.setObjectMapper(objectMapper);
-//        auth2AuthorizationService.setAuthorizationRowMapper(authorizationRowMapper);
-//        return auth2AuthorizationService;
-//    }
-
-//    @Bean
-//    public OAuth2AuthorizationService authorizationService(RedisConnectionFactory redisConnectionFactory,
-//                                                           RegisteredClientRepository clientRepository) {
-//        RedisTemplate<String, String> redisTemplate = new RedisTemplate<>();
-//        redisTemplate.setConnectionFactory(redisConnectionFactory);
-//        redisTemplate.setKeySerializer(StringRedisSerializer.UTF_8);
-//        redisTemplate.setValueSerializer(StringRedisSerializer.UTF_8);
-//        redisTemplate.afterPropertiesSet();
-//        return new RedisOAuth2AuthorizationService(redisTemplate, clientRepository);
-//    }
-
-    /**
-     * 配置基于Redis的授权确认管理服务
-     *
-     * @return RedisOAuth2AuthorizationConsentService
-     */
-//    @Bean
-//    public OAuth2AuthorizationConsentService authorizationConsentService() {
-//        return new RedisOAuth2AuthorizationConsentService();
-//    }
-//    @Bean
-//    public HandlerInstantiator springBeanHandlerInstantiator(AutowireCapableBeanFactory beanFactory) {
-//        return new SpringHandlerInstantiator(beanFactory);
-//    }
-
     /**
      * token设置，生成不透明token
      *
@@ -207,14 +159,6 @@ public class AuthorizationServerConfig {
         return new DelegatingOAuth2TokenGenerator(refreshTokenGenerator, uuidoAuth2TokenGenerator);
     }
 
-//    /**
-//     * @return
-//     */
-//    @Bean
-//    public SpringOpaqueTokenIntrospector opaqueTokenIntrospector() {
-//        return new SpringOpaqueTokenIntrospector(SecurityConstant.OAUTH_INTROSPECT, SecurityConstant.CLIENT_ID, SecurityConstant.CLIENT_SECRET);
-//    }
-
     /**
      * 添加认证服务器配置，设置jwt签发者、默认端点请求地址等
      *
@@ -224,22 +168,4 @@ public class AuthorizationServerConfig {
     public AuthorizationServerSettings authorizationServerSettings() {
         return AuthorizationServerSettings.builder().build();
     }
-
-//    /**
-//     * 先暂时配置一个基于内存的用户，框架在用户认证时会默认调用
-//     * {@link UserDetailsService#loadUserByUsername(String)} 方法根据
-//     * 账号查询用户信息，一般是重写该方法实现自己的逻辑
-//     *
-//     * @param passwordEncoder 密码解析器
-//     * @return UserDetailsService
-//     */
-//    @Bean
-//    public UserDetailsService users(PasswordEncoder passwordEncoder) {
-//        UserDetails user = User.withUsername("admin")
-//                .password(passwordEncoder.encode("123456"))
-//                .roles("admin", "normal", "unAuthentication")
-//                .authorities("app", "web", "/test2", "/test3")
-//                .build();
-//        return new InMemoryUserDetailsManager(user);
-//    }
 }

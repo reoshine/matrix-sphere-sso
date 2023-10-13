@@ -13,8 +13,6 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import com.roshine.adp.security.service.deserializer.*;
-import com.roshine.adp.security.service.domain.AccAccountDO;
-import com.roshine.adp.security.service.serializer.mixin.AccountMixin;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
@@ -30,12 +28,13 @@ import java.time.format.DateTimeFormatter;
 /**
  * {@link ObjectMapper} 工具类
  *
- * @author xuxiaowei
- * @since 0.0.1
+ * @author roshine
+ * @version 1.0.0
+ * @date 2023-09-17 21:23
  */
 public class ObjectMapperUtils {
 
-	public static ObjectMapper redis() {
+	public static ObjectMapper objectMapper() {
 		ObjectMapper objectMapper = new ObjectMapper();
 		objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 		objectMapper.disable(DeserializationFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE);
@@ -58,8 +57,7 @@ public class ObjectMapperUtils {
 		simpleModule.addDeserializer(TokenSettings.class, new TokenSettingsDeserializer());
 		simpleModule.addDeserializer(OAuth2Authorization.class, new OAuth2AuthorizationDeserializer());
 		simpleModule.addDeserializer(OAuth2AuthorizationConsent.class, new OAuth2AuthorizationConsentDeserializer());
-		simpleModule.setMixInAnnotation(AccAccountDO.class, AccountMixin.class);
-//		objectMapper.registerModules(javaTimeModule, simpleModule, new OAuth2AuthorizationModule());
+		objectMapper.registerModules(javaTimeModule, simpleModule);
 		return objectMapper;
 	}
 
