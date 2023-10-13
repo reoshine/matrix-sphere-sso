@@ -82,6 +82,16 @@ public class SecurityConstant {
     public final static String CACHE_TOKEN_PREFIX = "ADP-SSO:";
 
     /**
+     * 根据id查询时放入Redis的key
+     */
+    public static final String OAUTH2_AUTHORIZATION_ID = CACHE_TOKEN_PREFIX + "oauth2_authorization:id:";
+
+    /**
+     * 根据token类型、token查询时放入Redis中的key
+     */
+    public static final String OAUTH2_AUTHORIZATION_TOKEN_TYPE = CACHE_TOKEN_PREFIX + "oauth2_authorization:tokenType:";
+
+    /**
      * clientId
      */
     public final static String CLIENT_ID = "adp-management";
