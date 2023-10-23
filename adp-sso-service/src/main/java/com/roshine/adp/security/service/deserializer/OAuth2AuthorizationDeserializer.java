@@ -1,26 +1,28 @@
 package com.roshine.adp.security.service.deserializer;
 
 import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
-import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.OAuth2Token;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.util.Assert;
 
 import java.io.IOException;
-import java.io.Serial;
-import java.security.Principal;
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import static org.springframework.security.oauth2.server.authorization.OAuth2Authorization.*;
 
 /**
  * Authorization反序列化
@@ -29,116 +31,65 @@ import java.util.Set;
  * @version 1.0.0
  * @date 2023-09-17 21:23
  */
-public class OAuth2AuthorizationDeserializer extends StdDeserializer<OAuth2Authorization> {
+public class OAuth2AuthorizationDeserializer extends JsonDeserializer<OAuth2Authorization> {
 
-	@Serial
-	private static final long serialVersionUID = 9055504785565508186L;
+    private final RegisteredClientRepository registeredClientRepository;
 
-	private static final ObjectMapper objectMapper = new ObjectMapper();
+    private static final TypeReference<Set<String>> SET_TYPE_REFERENCE = new TypeReference<>() {
+    };
 
-	public OAuth2AuthorizationDeserializer() {
-		super(OAuth2Authorization.class);
-	}
+    private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE = new TypeReference<>() {
+    };
 
-	@Override
-	public OAuth2Authorization deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
-		RegisteredClient.Builder registeredClientBuilder = null;
-		AuthorizationGrantType authorizationGrantType = null;
-		String principalName = null;
-		OAuth2AccessToken accessToken = null;
-		OAuth2RefreshToken refreshToken = null;
-		Map<String, Object> attributesMap = null;
-		String id = null;
-		JsonToken token;
-		while ((token = p.nextToken()) != null) {
-			if (JsonToken.FIELD_NAME.equals(token)) {
-				String fieldName = p.getCurrentName();
-				p.nextToken();
-                switch (fieldName) {
-                    case "registeredClientId" -> registeredClientBuilder = RegisteredClient.withId(p.getText());
-                    case "authorizationGrantType" -> authorizationGrantType = objectMapper.convertValue(p.readValueAs(Map.class).values().iterator().next(), AuthorizationGrantType.class);
-                    case "principalName" -> principalName = p.getText();
-                    case "attributes" -> attributesMap = objectMapper.convertValue(p.readValueAsTree(), new TypeReference<>() {});
-                    case "accessToken" -> accessToken = readAccessToken(p);
-                    case "refreshToken" -> refreshToken = readRefreshToken(p);
-                    case "id" -> id = p.getText();
-                    default -> {
-                    }
-                }
-			}
-		}
-		Object oauth2AuthorizationRequestObj = attributesMap.get(OAuth2AuthorizationRequest.class.getName());
-		Map<String, Object> oauth2AuthorizationRequestMap = objectMapper.convertValue(oauth2AuthorizationRequestObj, Map.class);
-		String clientId = oauth2AuthorizationRequestMap.get("clientId").toString();
-		registeredClientBuilder.clientId(clientId);
-		String redirectUri = oauth2AuthorizationRequestMap.get("redirectUri").toString();
-		registeredClientBuilder.redirectUri(redirectUri);
-		final AuthorizationGrantType finalAuthorizationGrantType = authorizationGrantType;
-		registeredClientBuilder.authorizationGrantTypes(authorizationGrantTypes -> authorizationGrantTypes.add(finalAuthorizationGrantType));
-		RegisteredClient registeredClient = registeredClientBuilder.build();
-		Object principalObj = attributesMap.get(Principal.class.getName());
-		OAuth2Authorization.Builder oauth2AuthorizationBuilder = OAuth2Authorization
-			.withRegisteredClient(registeredClient)
-			.id(id)
-			.accessToken(accessToken)
-			.refreshToken(refreshToken)
-			.principalName(principalName)
-			.authorizationGrantType(authorizationGrantType)
-			.attribute(OAuth2AuthorizationRequest.class.getName(), oauth2AuthorizationRequestObj)
-			.attribute(Principal.class.getName(), principalObj);
-		return oauth2AuthorizationBuilder.build();
-	}
+    private static final TypeReference<AuthorizationGrantType> GRANT_TYPE_TYPE_REFERENCE = new TypeReference<>() {
+    };
 
-	private OAuth2AccessToken readAccessToken(JsonParser p) throws IOException {
-		if (p.currentToken() == JsonToken.START_OBJECT) {
-			Map<String, Object> accessTokenMap = objectMapper.convertValue(p.readValueAsTree(), new TypeReference<>() {});
-			if (accessTokenMap.containsKey("token")) {
-				Map<String, Object> tokenMap = objectMapper.convertValue(accessTokenMap.get("token"), new TypeReference<>() {});
-				String tokenValue = tokenMap.get("tokenValue").toString();
-				OAuth2AccessToken.TokenType tokenType = null;
-				Object tokenTypeObj = tokenMap.get("tokenType");
-				if (tokenTypeObj instanceof Map) {
-					Map<String, String> tokenTypeMap = (Map<String, String>) tokenTypeObj;
-					String value = tokenTypeMap.get("value");
-					if (OAuth2AccessToken.TokenType.BEARER.getValue().equals(value)) {
-						tokenType = OAuth2AccessToken.TokenType.BEARER;
-					}
-				}
+    public OAuth2AuthorizationDeserializer(RegisteredClientRepository registeredClientRepository) {
+        this.registeredClientRepository = registeredClientRepository;
+    }
 
-				String issuedAtStr = tokenMap.get("issuedAt").toString();
-				String expiresAtStr = tokenMap.get("expiresAt").toString();
-				Object scopesObj = tokenMap.get("scopes");
-				Set<String> scopes = new HashSet<>();
-				if (scopesObj instanceof List) {
-					List<String> scopesList = (List<String>) scopesObj;
-					scopes.addAll(scopesList);
-				}
-				Instant issuedAt = Instant.parse(issuedAtStr);
-				Instant expiresAt = Instant.parse(expiresAtStr);
-				assert tokenType != null;
-				return new OAuth2AccessToken(tokenType, tokenValue, issuedAt, expiresAt, scopes);
-			}
-		}
-		return null;
-	}
+    @Override
+    public OAuth2Authorization deserialize(JsonParser jp, DeserializationContext ctxt) throws IOException {
+        ObjectMapper mapper = (ObjectMapper) jp.getCodec();
+        JsonNode jsonNode = mapper.readTree(jp);
 
-	private OAuth2RefreshToken readRefreshToken(JsonParser p) throws IOException {
-		if (p.currentToken() == JsonToken.START_OBJECT) {
-			Map<String, Object> refreshTokenMap = objectMapper.convertValue(p.readValueAsTree(), new TypeReference<>() {});
-			if (refreshTokenMap.containsKey("token")) {
-				Map<String, String> tokenMap = objectMapper.convertValue(refreshTokenMap.get("token"), new TypeReference<>() {});
-				String tokenValue = tokenMap.get("tokenValue");
-				String issuedAtStr = tokenMap.get("issuedAt");
-				String expiresAtStr = tokenMap.get("expiresAt");
-				Instant issuedAt = Instant.parse(issuedAtStr);
-				Instant expiresAt = null;
-				if (expiresAtStr != null) {
-					expiresAt = Instant.parse(expiresAtStr);
-				}
-				return new OAuth2RefreshToken(tokenValue, issuedAt, expiresAt);
-			}
-		}
-		return null;
-	}
+        Set<String> authorizedScopes = mapper.convertValue(jsonNode.get("authorizedScopes"), SET_TYPE_REFERENCE);
+        Map<String, Object> attributes = mapper.convertValue(jsonNode.get("attributes"), MAP_TYPE_REFERENCE);
+        Map<String, Object> tokens = mapper.convertValue(jsonNode.get("tokens"), MAP_TYPE_REFERENCE);
+        AuthorizationGrantType grantType = mapper.convertValue(jsonNode.get("authorizationGrantType"), GRANT_TYPE_TYPE_REFERENCE);
+
+        String id = readJsonNode(jsonNode, "id").asText();
+        String registeredClientId = readJsonNode(jsonNode, "registeredClientId").asText();
+        String principalName = readJsonNode(jsonNode, "principalName").asText();
+
+        RegisteredClient registeredClient = registeredClientRepository.findById(registeredClientId);
+        Assert.notNull(registeredClient, "Registered client must not be null");
+
+        Builder builder = withRegisteredClient(registeredClient)
+            .id(id)
+            .principalName(principalName)
+            .authorizationGrantType(grantType)
+            .authorizedScopes(authorizedScopes)
+            .attributes(map -> map.putAll(attributes));
+
+        Optional.ofNullable(tokens.get(OAuth2AuthorizationCode.class.getName())).ifPresent(
+            token -> addToken((Token) token, builder));
+        Optional.ofNullable(tokens.get(OAuth2AccessToken.class.getName())).ifPresent(
+            token -> addToken((Token) token, builder));
+        Optional.ofNullable(tokens.get(OAuth2RefreshToken.class.getName())).ifPresent(
+            token -> addToken((Token) token, builder));
+        Optional.ofNullable(tokens.get(OidcIdToken.class.getName())).ifPresent(
+            token -> addToken((Token) token, builder));
+
+        return builder.build();
+    }
+
+    public void addToken(Token<OAuth2Token> token, Builder builder) {
+        builder.token(token.getToken(), map -> map.putAll(token.getMetadata()));
+    }
+
+    private JsonNode readJsonNode(JsonNode jsonNode, String field) {
+        return jsonNode.has(field) ? jsonNode.get(field) : MissingNode.getInstance();
+    }
 
 }

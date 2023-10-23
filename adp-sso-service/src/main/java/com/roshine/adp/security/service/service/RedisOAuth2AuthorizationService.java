@@ -1,25 +1,35 @@
 package com.roshine.adp.security.service.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.roshine.adp.base.core.utils.RedisUtils;
 import com.roshine.adp.security.service.constants.SecurityConstant;
+import com.roshine.adp.security.service.mixin.module.OAuth2AuthorizationModule;
 import com.roshine.adp.security.service.util.ObjectMapperUtils;
-import lombok.NonNull;
-import lombok.SneakyThrows;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.oauth2.core.OAuth2AccessToken;
-import org.springframework.security.oauth2.core.OAuth2RefreshToken;
-import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
+import org.springframework.http.converter.json.SpringHandlerInstantiator;
+import org.springframework.security.jackson2.SecurityJackson2Modules;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
-import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.jackson2.OAuth2AuthorizationServerJackson2Module;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
 
-import javax.sql.DataSource;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -31,113 +41,169 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationService {
 
-    private JdbcOAuth2AuthorizationService jdbcOAuth2AuthorizationService;
+    private static final MessageDigest DIGEST;
 
-    @Autowired
-    private RegisteredClientRepository clientRepository;
+    private final RegisteredClientRepository clientRepository;
 
-    private final ObjectMapper objectMapper = ObjectMapperUtils.objectMapper();
+    @Setter
+    private ObjectMapper objectMapper = ObjectMapperUtils.objectMapper();
 
-    @Autowired
-    public void setJdbcOAuth2AuthorizationService(DataSource dataSource) {
-        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-        JdbcRegisteredClientRepository jdbcRegisteredClientRepository = new JdbcRegisteredClientRepository(jdbcTemplate);
-        this.jdbcOAuth2AuthorizationService = new JdbcOAuth2AuthorizationService(jdbcTemplate, jdbcRegisteredClientRepository);
+    static {
+        try {
+            DIGEST = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public RedisOAuth2AuthorizationService(RegisteredClientRepository clientRepository, AutowireCapableBeanFactory beanFactory) {
+        this.clientRepository = clientRepository;
+        ClassLoader classLoader = this.getClass().getClassLoader();
+        List<Module> securityModules = SecurityJackson2Modules.getModules(classLoader);
+        objectMapper.registerModules(securityModules);
+        objectMapper.registerModule(new OAuth2AuthorizationServerJackson2Module());
+        objectMapper.registerModule(new OAuth2AuthorizationModule());
+        objectMapper.setHandlerInstantiator(new SpringHandlerInstantiator(beanFactory));
     }
 
     @Override
     public void save(OAuth2Authorization authorization) {
-        if (authorization != null) {
-            long authorizationTimeout = 300;
-            set(authorization, authorizationTimeout, TimeUnit.SECONDS);
-            jdbcOAuth2AuthorizationService.save(authorization);
+        final String clientId = authorization.getRegisteredClientId();
+        RegisteredClient registeredClient = clientRepository.findById(clientId);
+        org.springframework.util.Assert.notNull(registeredClient, "Registered client must not be null");
+
+        Duration codeTtl = registeredClient.getTokenSettings().getAuthorizationCodeTimeToLive();
+        Duration accessTokenTtl = registeredClient.getTokenSettings().getAccessTokenTimeToLive();
+        Duration refreshTokenTtl = registeredClient.getTokenSettings().getRefreshTokenTimeToLive();
+        Duration stateTtl = codeTtl;
+        Duration max = authorization.getRefreshToken() == null ?
+                accessTokenTtl : Collections.max(Arrays.asList(accessTokenTtl, refreshTokenTtl));
+        Duration authorizationTtl = max;
+        Duration correlationsTtl = max;
+        Duration uidTtl = max;
+        Duration cidTtl = max;
+
+        final String authorizationId = authorization.getId();
+        final String idToAuthorizationKey = getIdToAuthorizationKey(authorizationId);
+        final String cidToAuthorizationsKey = getCidToAuthorizations(clientId);
+
+        RedisUtils.setEx(idToAuthorizationKey, write(authorization), authorizationTtl.getSeconds(), TimeUnit.SECONDS);
+        RedisUtils.sAdd(cidToAuthorizationsKey, authorizationId);
+        RedisUtils.expire(cidToAuthorizationsKey, cidTtl.getSeconds(), TimeUnit.SECONDS);
+
+        Set<String> correlationValues = new HashSet<>();
+        Optional.ofNullable(authorization.getAttribute(OAuth2ParameterNames.STATE)).ifPresent(token -> {
+            final String stateToAuthorizationKey = getStateToAuthorization((String) token);
+            RedisUtils.setEx(stateToAuthorizationKey, authorizationId, stateTtl.getSeconds(), TimeUnit.SECONDS);
+            correlationValues.add(stateToAuthorizationKey);
+        });
+        Optional.ofNullable(authorization.getToken(OAuth2AuthorizationCode.class)).ifPresent(token -> {
+            final String codeToAuthorizationKey = getCodeToAuthorization(token.getToken().getTokenValue());
+            RedisUtils.setEx(codeToAuthorizationKey, authorizationId, codeTtl.getSeconds(), TimeUnit.SECONDS);
+            correlationValues.add(codeToAuthorizationKey);
+        });
+        Optional.ofNullable(authorization.getAccessToken()).ifPresent(token -> {
+            final String accessToAuthorization = getAccessToAuthorization(token.getToken().getTokenValue());
+            RedisUtils.setEx(accessToAuthorization, authorizationId, accessTokenTtl.getSeconds(), TimeUnit.SECONDS);
+            correlationValues.add(accessToAuthorization);
+        });
+        Optional.ofNullable(authorization.getRefreshToken()).ifPresent(token -> {
+            final String refreshToAuthorization = getRefreshToAuthorization(token.getToken().getTokenValue());
+            RedisUtils.setEx(refreshToAuthorization, authorizationId, refreshTokenTtl.getSeconds(), TimeUnit.SECONDS);
+            correlationValues.add(refreshToAuthorization);
+        });
+        if (!CollectionUtils.isEmpty(correlationValues)) {
+            RedisUtils.sAdd(getIdToCorrelations(authorizationId), correlationValues.toArray(String[]::new));
+            RedisUtils.expire(getIdToCorrelations(authorizationId), correlationsTtl.getSeconds(), TimeUnit.SECONDS);
         }
     }
 
     @Override
     public void remove(OAuth2Authorization authorization) {
-        if (authorization != null) {
-            RedisUtils.delete(SecurityConstant.ID_TO_AUTHORIZATION + authorization.getId());
-            OAuth2Authorization.Token<OAuth2AccessToken> accessToken = authorization.getAccessToken();
-            if (accessToken != null) {
-                OAuth2AccessToken token = accessToken.getToken();
-                String tokenValue = token.getTokenValue();
-                RedisUtils.delete(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + OAuth2TokenType.ACCESS_TOKEN.getValue() + ":" + tokenValue);
-            }
+        List<String> keysToRemove = new ArrayList<>();
+        keysToRemove.add(getIdToAuthorizationKey(authorization.getId()));
+        keysToRemove.add(getIdToCorrelations(authorization.getId()));
+        Optional.ofNullable(RedisUtils.setMembers(getIdToCorrelations(authorization.getId())))
+                .ifPresent(keysToRemove::addAll);
+        RedisUtils.delete(keysToRemove);
 
-            OAuth2Authorization.Token<OAuth2RefreshToken> refreshToken = authorization.getRefreshToken();
-            if (refreshToken != null) {
-                OAuth2RefreshToken token = refreshToken.getToken();
-                String tokenValue = token.getTokenValue();
-                RedisUtils.delete(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + OAuth2TokenType.REFRESH_TOKEN.getValue() + ":" + tokenValue);
-            }
-            jdbcOAuth2AuthorizationService.remove(authorization);
-        }
+        final String clientId = authorization.getRegisteredClientId();
+        RedisUtils.sRemove(getCidToAuthorizations(clientId), authorization.getId());
     }
 
-    @SneakyThrows
     @Override
     public OAuth2Authorization findById(String id) {
-        String oAuth2AuthorizationStr = RedisUtils.get(SecurityConstant.ID_TO_AUTHORIZATION + id);
-        return objectMapper.readValue(oAuth2AuthorizationStr, OAuth2Authorization.class);
+        return Optional.ofNullable(RedisUtils.get(getIdToAuthorizationKey(id))).map(this::parse).orElse(null);
     }
 
-    @SneakyThrows
     @Override
     public OAuth2Authorization findByToken(String token, OAuth2TokenType tokenType) {
-//        assert tokenType != null;
-//        String tokenTypeValue = tokenType.getValue();
-        OAuth2Authorization oauth2AuthorizationByRedis = null;
+        Assert.hasText(token, "token cannot be empty");
         if (tokenType == null) {
-            String OAuth2AuthorizationStr = RedisUtils.get(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + "access_token" + ":" + token);
-            oauth2AuthorizationByRedis = objectMapper.readValue(OAuth2AuthorizationStr, OAuth2Authorization.class);
-            if (oauth2AuthorizationByRedis == null) {
-                String authorizationStr = RedisUtils.get(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + "refresh_token" + ":" + token);
-                oauth2AuthorizationByRedis = objectMapper.readValue(OAuth2AuthorizationStr, OAuth2Authorization.class);
-            }
-            assert oauth2AuthorizationByRedis != null;
+            return Optional.ofNullable(RedisUtils.get(getStateToAuthorization(token)))
+                    .or(() -> Optional.ofNullable(RedisUtils.get(getCodeToAuthorization(token))))
+                    .or(() -> Optional.ofNullable(RedisUtils.get(getAccessToAuthorization(token))))
+                    .or(() -> Optional.ofNullable(RedisUtils.get(getRefreshToAuthorization(token))))
+                    .map(this::findById).orElse(null);
+        } else if (OAuth2ParameterNames.STATE.equals(tokenType.getValue())) {
+            return Optional.ofNullable(RedisUtils.get(getStateToAuthorization(token))).map(this::findById).orElse(null);
+        } else if (OAuth2ParameterNames.CODE.equals(tokenType.getValue())) {
+            return Optional.ofNullable(RedisUtils.get(getCodeToAuthorization(token))).map(this::findById).orElse(null);
+        } else if (OAuth2TokenType.ACCESS_TOKEN.equals(tokenType)) {
+            return Optional.ofNullable(RedisUtils.get(getAccessToAuthorization(token))).map(this::findById).orElse(null);
+        } else if (OAuth2TokenType.REFRESH_TOKEN.equals(tokenType)) {
+            return Optional.ofNullable(RedisUtils.get(getRefreshToAuthorization(token))).map(this::findById).orElse(null);
         }
-
-        OAuth2Authorization oauth2AuthorizationResult;
-        OAuth2Authorization oauth2AuthorizationByDatabase;
-
-        if (oauth2AuthorizationByRedis == null) {
-            oauth2AuthorizationByDatabase = jdbcOAuth2AuthorizationService.findByToken(token, tokenType);
-//            String tokenTypeKey = SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + ":" + tokenType.getValue() + ":" + token;
-//            String oauth2AuthorizationStr = RedisUtils.get(tokenTypeKey);
-//            oauth2AuthorizationByDatabase = objectMapper.readValue(oauth2AuthorizationStr, OAuth2Authorization.class);
-            log.info("根据 token：{}、tokenType：{} 直接查询数据库中的客户：{}", token, tokenType, oauth2AuthorizationByDatabase);
-            if (oauth2AuthorizationByDatabase != null) {
-                long authorizationTimeout = 300;
-                set(oauth2AuthorizationByDatabase, authorizationTimeout, TimeUnit.SECONDS);
-            }
-            oauth2AuthorizationResult = oauth2AuthorizationByDatabase;
-        } else {
-            log.info("根据 token：{}、tokenType：{} 直接查询Redis中的客户：{}", token, tokenType, oauth2AuthorizationByRedis);
-            oauth2AuthorizationResult = oauth2AuthorizationByRedis;
-        }
-        return oauth2AuthorizationResult;
+        return null;
     }
 
-    @SneakyThrows
-    public void set(@NonNull OAuth2Authorization authorization, long timeout, TimeUnit unit) {
-        RedisUtils.setEx(SecurityConstant.ID_TO_AUTHORIZATION + authorization.getId(), objectMapper.writeValueAsString(authorization), timeout, unit);
-        OAuth2Authorization.Token<OAuth2AccessToken> accessToken = authorization.getAccessToken();
-        if (accessToken != null) {
-            OAuth2AccessToken token = accessToken.getToken();
-            if (token != null) {
-                String tokenValue = token.getTokenValue();
-                RedisUtils.setEx(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + OAuth2TokenType.ACCESS_TOKEN.getValue() + ":" + tokenValue, objectMapper.writeValueAsString(authorization), timeout, unit);
-            }
-        }
+    private String getIdToAuthorizationKey(String authorizationId) {
+        return SecurityConstant.ID_TO_AUTHORIZATION + authorizationId;
+    }
 
-        OAuth2Authorization.Token<OAuth2RefreshToken> refreshToken = authorization.getRefreshToken();
-        if (refreshToken != null) {
-            OAuth2RefreshToken token = refreshToken.getToken();
-            if (token != null) {
-                String tokenValue = token.getTokenValue();
-                RedisUtils.setEx(SecurityConstant.OAUTH2_AUTHORIZATION_TOKEN_TYPE + OAuth2TokenType.REFRESH_TOKEN.getValue() + ":" + tokenValue, objectMapper.writeValueAsString(authorization), timeout, unit);
-            }
+    private String getStateToAuthorization(String state) {
+        return SecurityConstant.STATE_TO_AUTHORIZATION + generateKey(state);
+    }
+
+    private String getCodeToAuthorization(String code) {
+        return SecurityConstant.CODE_TO_AUTHORIZATION + generateKey(code);
+    }
+
+    private String getAccessToAuthorization(String accessToken) {
+        return SecurityConstant.ACCESS_TO_AUTHORIZATION + generateKey(accessToken);
+    }
+
+    private String getRefreshToAuthorization(String refreshToken) {
+        return SecurityConstant.REFRESH_TO_AUTHORIZATION + generateKey(refreshToken);
+    }
+
+    private String getIdToCorrelations(String authorizationId) {
+        return SecurityConstant.ID_TO_CORRELATIONS + authorizationId;
+    }
+
+    public String getCidToAuthorizations(String clientId) {
+        return SecurityConstant.CID_TO_AUTHORIZATIONS + clientId;
+    }
+
+    protected static String generateKey(String rawKey) {
+        byte[] bytes = DIGEST.digest(rawKey.getBytes(StandardCharsets.UTF_8));
+        return String.format("%032x", new BigInteger(1, bytes));
+    }
+
+    private String write(Object data) {
+        try {
+            return this.objectMapper.writeValueAsString(data);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException(ex.getMessage(), ex);
+        }
+    }
+
+    private OAuth2Authorization parse(String data) {
+        try {
+            return this.objectMapper.readValue(data, new TypeReference<>() {
+            });
+        } catch (Exception ex) {
+            throw new IllegalArgumentException(ex.getMessage(), ex);
         }
     }
 }

@@ -112,6 +112,16 @@ public class SecurityConstant {
     public static final String REFRESH_TO_AUTHORIZATION = CACHE_TOKEN_PREFIX + "refresh_to_authorization:";
 
     /**
+     * code_to_authorization等key的聚合，供删除的时候使用
+     */
+    public static final String ID_TO_CORRELATIONS = CACHE_TOKEN_PREFIX + "id_to_correlations:";
+
+    /**
+     * oidc key
+     */
+    public static final String CID_TO_AUTHORIZATIONS = CACHE_TOKEN_PREFIX + "cid_to_authorizations:";
+
+    /**
      * clientId
      */
     public final static String CLIENT_ID = "adp-management";

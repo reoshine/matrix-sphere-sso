@@ -31,6 +31,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -105,8 +106,8 @@ public class AuthorizationServerConfig {
                 .clientId(SecurityConstant.CLIENT_ID)
                 // 客户端秘钥，使用密码解析器加密
                 .clientSecret(passwordEncoder.encode(SecurityConstant.CLIENT_SECRET))
-                .clientIdIssuedAt(Instant.now())
-                .clientSecretExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS))
+                .clientIdIssuedAt(Instant.now().atZone(ZoneId.systemDefault()).toInstant())
+                .clientSecretExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toInstant())
                 // 客户端认证方式，基于请求头的认证
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 // 配置资源服务器使用该客户端获取授权时支持的方式
