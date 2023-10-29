@@ -6,22 +6,21 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.roshine.adp.security.service.constants.SecurityConstant;
-import com.roshine.adp.security.service.domain.OAuth2RegisteredClient;
-import com.roshine.adp.security.service.service.Oauth2RegisteredClientService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.view.RedirectView;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @author roshine
@@ -34,7 +33,7 @@ import java.util.Map;
 public class SsoController {
 
     @Autowired
-    private Oauth2RegisteredClientService registeredClientService;
+    private RegisteredClientRepository registeredClientRepository;
 
     @GetMapping(SecurityConstant.LOGIN_URI)
     public ModelAndView login(ModelAndView modelAndView) {
@@ -44,13 +43,14 @@ public class SsoController {
 
     @GetMapping(SecurityConstant.CLIENT_LOGIN_URI)
     public RedirectView login() {
-        OAuth2RegisteredClient registeredClient = registeredClientService.loadClientByClientId(SecurityConstant.CLIENT_ID);
+        RegisteredClient registeredClient = registeredClientRepository.findByClientId(SecurityConstant.CLIENT_ID);
+        String uri = registeredClient.getRedirectUris().stream().map(item -> "&redirect_uri=" + item).collect(Collectors.joining("&"));
         String template = SecurityConstant.OAUTH_AUTHORIZE_URL + "?response_type=code&scope={}&client_id={}&state={}&redirect_uri={}";
         String authorizeUrl = StrUtil.format(template,
-                "message.write",
+                "message.read",
                 registeredClient.getClientId(),
                 "ok",
-                URLEncoder.encode(registeredClient.getRedirectUris().toString(), StandardCharsets.UTF_8));
+                uri);
         return new RedirectView(authorizeUrl);
     }
 
@@ -62,7 +62,7 @@ public class SsoController {
         log.info("authCode = {}", code);
         Map<String, Object> param = new HashMap<>(8);
         param.put("grant_type", "authorization_code");
-        param.put("redirect_uri", SecurityConstant.ADP_SSO_URI_PREFIX + SecurityConstant.LOGIN_CALLBACK_URI);
+        param.put("redirect_uri", SecurityConstant.LOGIN_CALLBACK_URI);
         param.put("code", code);
         String url = SecurityConstant.OAUTH_TOKEN_URL;
         String body = HttpRequest.post(url)
@@ -77,4 +77,9 @@ public class SsoController {
         log.info("refreshToken = {}", refreshToken);
         response.sendRedirect("http://127.0.0.1:8080/login" + "?accessToken=" + accessToken);
     }
+
+//    @GetMapping(SecurityConstant.LOGOUT_URL)
+//    public void logout(HttpServletRequest request, HttpServletResponse response) {
+//
+//    }
 }

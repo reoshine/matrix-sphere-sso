@@ -3,6 +3,8 @@ package com.roshine.adp.security.app.config;
 import com.roshine.adp.security.service.config.UUIDOAuth2RefreshTokenGenerator;
 import com.roshine.adp.security.service.config.UUIDOAuth2TokenGenerator;
 import com.roshine.adp.security.service.constants.SecurityConstant;
+import com.roshine.adp.security.service.handler.SsoLoginSuccessHandler;
+import com.roshine.adp.security.service.handler.SsoLogoutHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -58,10 +60,8 @@ public class AuthorizationServerConfig {
         // 配置默认的设置，忽略认证端点的csrf校验
         OAuth2AuthorizationServerConfiguration.applyDefaultSecurity(http);
         http.getConfigurer(OAuth2AuthorizationServerConfigurer.class);
-        http
-                // 当未登录时访问认证端点时重定向至login页面
-                .exceptionHandling((exceptions) -> exceptions.authenticationEntryPoint(
-                        new LoginUrlAuthenticationEntryPoint(SecurityConstant.LOGIN_URI)));
+        http.exceptionHandling((exceptions) -> exceptions.authenticationEntryPoint(
+                new LoginUrlAuthenticationEntryPoint(SecurityConstant.LOGIN_URI)));
         return http.build();
     }
 
@@ -80,14 +80,14 @@ public class AuthorizationServerConfig {
                         .permitAll().anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 // 指定登录页面
-                .formLogin(formLogin -> formLogin
+                .formLogin(login -> login
                         .loginPage(SecurityConstant.LOGIN_URI)
-                        .loginProcessingUrl(SecurityConstant.LOGIN_PROCESSING_URI))
+                        .loginProcessingUrl(SecurityConstant.LOGIN_PROCESSING_URI)
+                        .successHandler(new SsoLoginSuccessHandler()))
                 .logout(logout -> logout
-                                .logoutUrl(SecurityConstant.LOGOUT_URL)
-//                        .addLogoutHandler(ssoLogoutHandler)
-//                        .logoutSuccessHandler(logoutSuccessHandler)
-                )
+//                        .logoutUrl(SecurityConstant.LOGOUT_URI)
+                        .addLogoutHandler(new SsoLogoutHandler()))
+//                .exceptionHandling(exception -> exception.authenticationEntryPoint(new SsoAuthenticationEntryPoint()))
                 .csrf(AbstractHttpConfigurer::disable);
         return http.build();
     }
@@ -142,8 +142,8 @@ public class AuthorizationServerConfig {
     public TokenSettings tokenSettings() {
         return TokenSettings.builder()
                 .accessTokenFormat(OAuth2TokenFormat.REFERENCE)
-                .accessTokenTimeToLive(Duration.ofSeconds(600))
-                .refreshTokenTimeToLive(Duration.ofSeconds(600))
+                .accessTokenTimeToLive(Duration.ofSeconds(3600))
+                .refreshTokenTimeToLive(Duration.ofSeconds(3600))
                 .reuseRefreshTokens(true)
                 .build();
     }

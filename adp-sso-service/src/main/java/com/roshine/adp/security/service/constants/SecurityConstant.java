@@ -1,5 +1,10 @@
 package com.roshine.adp.security.service.constants;
 
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
 /**
  * @author roshine
  * @version 1.0.0
@@ -8,10 +13,12 @@ package com.roshine.adp.security.service.constants;
  */
 public class SecurityConstant {
 
+    public static final String SERVLET_CONTEXT_PATH = "/adp-sso";
+
     /**
      * ado-sso地址前缀
      */
-    public final static String ADP_SSO_URI_PREFIX = "http://127.0.0.1:7001";
+    public final static String ADP_SSO_URI_PREFIX = "http://127.0.0.1:7001" + SERVLET_CONTEXT_PATH;
 
     /**
      * Token前缀 注意：带空格
@@ -36,7 +43,7 @@ public class SecurityConstant {
     /**
      * 去登录页地址
      */
-    public final static String CLIENT_LOGIN_URI = "/client/login";
+    public final static String CLIENT_LOGIN_URI = SERVLET_CONTEXT_PATH + "/client/login";
 
     /**
      * 认证成功回调地址
@@ -62,19 +69,20 @@ public class SecurityConstant {
     /**
      * oauth2内省uri
      */
-    public final static String OAUTH_INTROSPECT = "/oauth2/introspect";
+    public final static String OAUTH_INTROSPECT = SERVLET_CONTEXT_PATH + "/oauth2/introspect";
 
     /**
      * 登出请求
      */
-    public final static String LOGOUT_URL = "/sso/logout";
+    public final static String LOGOUT_URI = SERVLET_CONTEXT_PATH + "/sso/logout";
 
     /**
      * 跳过校验的uri
      */
     public final static String[] IGNORE_URI = {"/swagger-resources", "/**/doc.html", "/webjars/**", "/favicon.ico",
-            "/v2/api-docs", "/v2/api-docs/**", "classpath:/META-INF/resources/**",
-            LOGIN_PAGE, LOGIN_PROCESSING_URI, LOGIN_URI, LOGIN_CALLBACK_URI, "/oauth2/**", "/login/**", LOGOUT_URL};
+            "/v2/api-docs", "/v2/api-docs/**", "classpath:/META-INF/resources/**", "/oauth2/introspect",
+            "/oauth2/**", "/login/**", "/logout",
+            LOGIN_PAGE, LOGIN_PROCESSING_URI, LOGIN_URI, LOGIN_CALLBACK_URI, CLIENT_LOGIN_URI, LOGOUT_URI};
 
     /**
      * redisToken前缀
@@ -140,4 +148,49 @@ public class SecurityConstant {
      * refresh_token
      */
     public final static String REFRESH_TOKEN = "refresh_token";
+
+
+    private static final MessageDigest DIGEST;
+
+    static {
+        try {
+            DIGEST = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    protected static String generateKey(String rawKey) {
+        byte[] bytes = DIGEST.digest(rawKey.getBytes(StandardCharsets.UTF_8));
+        return String.format("%032x", new BigInteger(1, bytes));
+    }
+
+    public static String getIdToAuthorizationKey(String authorizationId) {
+        return SecurityConstant.ID_TO_AUTHORIZATION + authorizationId;
+    }
+
+    public static String getStateToAuthorization(String state) {
+        return SecurityConstant.STATE_TO_AUTHORIZATION + generateKey(state);
+    }
+
+    public static String getCodeToAuthorization(String code) {
+        return SecurityConstant.CODE_TO_AUTHORIZATION + generateKey(code);
+    }
+
+    public static String getAccessToAuthorization(String accessToken) {
+        return SecurityConstant.ACCESS_TO_AUTHORIZATION + generateKey(accessToken);
+    }
+
+    public static String getRefreshToAuthorization(String refreshToken) {
+        return SecurityConstant.REFRESH_TO_AUTHORIZATION + generateKey(refreshToken);
+    }
+
+    public static String getIdToCorrelations(String authorizationId) {
+        return SecurityConstant.ID_TO_CORRELATIONS + authorizationId;
+    }
+
+    public static String getCidToAuthorizations(String clientId) {
+        return SecurityConstant.CID_TO_AUTHORIZATIONS + clientId;
+    }
+
 }
