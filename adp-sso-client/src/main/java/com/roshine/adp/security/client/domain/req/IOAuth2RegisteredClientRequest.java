@@ -16,7 +16,7 @@ import java.io.Serializable;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class IAuthClientDetailsRequest extends ServiceRequest implements Serializable {
+public class IOAuth2RegisteredClientRequest extends ServiceRequest implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -9200051692133323777L;

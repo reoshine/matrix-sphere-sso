@@ -75,7 +75,7 @@ public class SsoController {
         String refreshToken = parseObj.getStr(SecurityConstant.REFRESH_TOKEN);
         log.info("accessToken = {}", accessToken);
         log.info("refreshToken = {}", refreshToken);
-        response.sendRedirect("http://127.0.0.1:8080/login" + "?accessToken=" + accessToken);
+        response.sendRedirect("http://192.168.0.10:8081/login" + "?accessToken=" + accessToken);
     }
 
 //    @GetMapping(SecurityConstant.LOGOUT_URL)

@@ -1,8 +1,8 @@
 package com.roshine.adp.security.client.service;
 
 import com.roshine.adp.base.client.response.ServiceResponse;
-import com.roshine.adp.security.client.domain.AuthClientDetailsDTO;
-import com.roshine.adp.security.client.domain.req.IAuthClientDetailsRequest;
+import com.roshine.adp.security.client.domain.dto.OAuth2RegisteredClientDTO;
+import com.roshine.adp.security.client.domain.req.IOAuth2RegisteredClientRequest;
 
 /**
  * @author roshine
@@ -17,5 +17,5 @@ public interface RpcAuthClientDetailsService {
      * @param request clientId
      * @return 授权客户端信息
      */
-    ServiceResponse<AuthClientDetailsDTO> loadClientByClientId(IAuthClientDetailsRequest request);
+    ServiceResponse<OAuth2RegisteredClientDTO> loadClientByClientId(IOAuth2RegisteredClientRequest request);
 }

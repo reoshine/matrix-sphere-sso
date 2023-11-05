@@ -105,7 +105,7 @@ public class AuthorizationServerConfig {
                 // 客户端id
                 .clientId(SecurityConstant.CLIENT_ID)
                 // 客户端秘钥，使用密码解析器加密
-                .clientSecret(passwordEncoder.encode(SecurityConstant.CLIENT_SECRET))
+                .clientSecret(SecurityConstant.CLIENT_SECRET)
                 .clientIdIssuedAt(Instant.now().atZone(ZoneId.systemDefault()).toInstant())
                 .clientSecretExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toInstant())
                 // 客户端认证方式，基于请求头的认证

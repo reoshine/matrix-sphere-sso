@@ -18,7 +18,7 @@ public class SecurityConstant {
     /**
      * ado-sso地址前缀
      */
-    public final static String ADP_SSO_URI_PREFIX = "http://127.0.0.1:7001" + SERVLET_CONTEXT_PATH;
+    public final static String ADP_SSO_URI_PREFIX = "http://192.168.0.10:7001" + SERVLET_CONTEXT_PATH;
 
     /**
      * Token前缀 注意：带空格
