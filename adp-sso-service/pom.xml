@@ -27,11 +27,6 @@
 
         <dependency>
             <groupId>com.roshine.adp</groupId>
-            <artifactId>adp-management-client</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.roshine.adp</groupId>
             <artifactId>adp-sso-client</artifactId>
         </dependency>
 

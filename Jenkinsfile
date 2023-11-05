@@ -12,7 +12,7 @@ pipeline {
         }
         stage("build images") {
             steps {
-                sh "mvn clean install -Plocal -Dmaven.test.skip=true"
+                sh "mvn clean install -Pdev -Dmaven.test.skip=true"
                 sh "pwd"
                 echo "maven打包成功"
             }
