@@ -53,12 +53,6 @@
                 <artifactId>adp-sso-service</artifactId>
                 <version>${adp-sso-service.version}</version>
             </dependency>
-
-            <dependency>
-                <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-auth-core</artifactId>
-                <version>${auth-adp-core.version}</version>
-            </dependency>
         </dependencies>
     </dependencyManagement>
 
