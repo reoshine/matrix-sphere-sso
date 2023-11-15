@@ -8,7 +8,7 @@ pipeline {
         }
         stage("git pull") {
             steps {
-                checkout([$class: "GitSCM", branches: [[name: "${branch}"]], extensions: [], userRemoteConfigs: [[credentialsId: "e2804a17-90fa-4c8c-8f30-5985b4e5bb4c", url: "http://192.168.0.50:8088/adp/adp-sso.git"]]])            }
+                checkout([$class: "GitSCM", branches: [[name: "${branch}"]], extensions: [], userRemoteConfigs: [[credentialsId: "e2804a17-90fa-4c8c-8f30-5985b4e5bb4c", url: "http://192.168.0.110:8088/adp/adp-sso.git"]]])            }
         }
         stage("build images") {
             steps {
