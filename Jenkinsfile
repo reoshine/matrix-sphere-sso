@@ -55,7 +55,7 @@ pipeline {
                 fi
                 docker run -d -p 7001:7001 --restart=always --name adp-sso-service registry.baidubce.com/roshine/adp-sso-service:1.0.0
                 ''', execTimeout: 120000,
-                        flatten: false, makeEmptyDirs: false, noDefaultExcludes: false, patternSeparator: '[, ]+', remoteDirectory: '/', remoteDirectorySDF: false,
+                        flatten: false, makeEmptyDirs: false, noDefaultExcludes: false, patternSeparator: '[, ]+', remoteDirectory: '/root', remoteDirectorySDF: false,
                         removePrefix: 'target/', sourceFiles: 'target/adp-sso-app.jar')], usePromotionTimestamp: false, useWorkspaceInPromotion: false,
                         verbose: true)])
                 echo "容器启动成功"
