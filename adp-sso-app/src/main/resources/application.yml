@@ -1,3 +1,4 @@
-rpc:
-  group: ${spring.application.name}-service
-  version: 1.0.0
+spring:
+  rpc:
+    group: ${spring.application.name}-service
+    version: 1.0.0
