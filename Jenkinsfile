@@ -53,7 +53,7 @@ pipeline {
                   echo "登录镜像仓库失败"
                   exit 1
                 fi
-                docker run -d -p 7001:7001 --restart=always --network adp-server --name adp-sso-service registry.baidubce.com/roshine/adp-sso-service:1.0.0
+                docker run -d -p 7001:7001 5432:5432 --restart=always --network adp-server --name adp-sso-service registry.baidubce.com/roshine/adp-sso-service:1.0.0
                 ''', execTimeout: 120000,
                         flatten: false, makeEmptyDirs: false, noDefaultExcludes: false, patternSeparator: '[, ]+', remoteDirectory: 'adp-sso', remoteDirectorySDF: false,
                         removePrefix: 'adp-sso-app/target/', sourceFiles: '*/target/adp-sso-app.jar')], usePromotionTimestamp: false, useWorkspaceInPromotion: false,
