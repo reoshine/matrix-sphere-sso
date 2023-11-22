@@ -13,13 +13,6 @@ import java.security.NoSuchAlgorithmException;
  */
 public class SecurityConstant {
 
-    public static final String SERVLET_CONTEXT_PATH = "/adp-sso";
-
-    /**
-     * ado-sso地址前缀
-     */
-    public final static String ADP_SSO_URI_PREFIX = "http://192.168.0.10:7001" + SERVLET_CONTEXT_PATH;
-
     /**
      * Token前缀 注意：带空格
      */
@@ -43,7 +36,7 @@ public class SecurityConstant {
     /**
      * 去登录页地址
      */
-    public final static String CLIENT_LOGIN_URI = SERVLET_CONTEXT_PATH + "/client/login";
+    public final static String CLIENT_LOGIN_URI = "/client/login";
 
     /**
      * 认证成功回调地址
@@ -58,23 +51,23 @@ public class SecurityConstant {
     /**
      * 认证url
      */
-    public static final String OAUTH_AUTHORIZE_URL = ADP_SSO_URI_PREFIX + "/oauth2/authorize";
+    public static final String OAUTH_AUTHORIZE_URL = "/oauth2/authorize";
 
     /**
      * 获取token url
      */
-    public final static String OAUTH_TOKEN_URL = ADP_SSO_URI_PREFIX + "/oauth2/token";
+    public final static String OAUTH_TOKEN_URL = "/oauth2/token";
 
 
     /**
      * oauth2内省uri
      */
-    public final static String OAUTH_INTROSPECT = SERVLET_CONTEXT_PATH + "/oauth2/introspect";
+    public final static String OAUTH_INTROSPECT = "/oauth2/introspect";
 
     /**
      * 登出请求
      */
-    public final static String LOGOUT_URI = SERVLET_CONTEXT_PATH + "/sso/logout";
+    public final static String LOGOUT_URI = "/sso/logout";
 
     /**
      * 跳过校验的uri
@@ -128,16 +121,6 @@ public class SecurityConstant {
      * oidc key
      */
     public static final String CID_TO_AUTHORIZATIONS = CACHE_TOKEN_PREFIX + "cid_to_authorizations:";
-
-    /**
-     * clientId
-     */
-    public final static String CLIENT_ID = "adp-management";
-
-    /**
-     * clientSecret
-     */
-    public final static String CLIENT_SECRET = "adp-management-secret";
 
     /**
      * access_token

@@ -5,6 +5,8 @@ import com.roshine.adp.security.service.config.UUIDOAuth2TokenGenerator;
 import com.roshine.adp.security.service.constants.SecurityConstant;
 import com.roshine.adp.security.service.handler.SsoLoginSuccessHandler;
 import com.roshine.adp.security.service.handler.SsoLogoutHandler;
+import com.roshine.adp.security.service.props.SsoProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -48,6 +50,15 @@ import java.util.UUID;
 @EnableWebSecurity
 public class AuthorizationServerConfig {
 
+    @Autowired
+    private SsoLoginSuccessHandler successHandler;
+
+    @Autowired
+    private SsoLogoutHandler ssoLogoutHandler;
+
+    @Autowired
+    private SsoProperties ssoProperties;
+
     /**
      * 配置端点的过滤器链
      *
@@ -83,10 +94,10 @@ public class AuthorizationServerConfig {
                 .formLogin(login -> login
                         .loginPage(SecurityConstant.LOGIN_URI)
                         .loginProcessingUrl(SecurityConstant.LOGIN_PROCESSING_URI)
-                        .successHandler(new SsoLoginSuccessHandler()))
+                        .successHandler(successHandler))
                 .logout(logout -> logout
 //                        .logoutUrl(SecurityConstant.LOGOUT_URI)
-                        .addLogoutHandler(new SsoLogoutHandler()))
+                        .addLogoutHandler(ssoLogoutHandler))
 //                .exceptionHandling(exception -> exception.authenticationEntryPoint(new SsoAuthenticationEntryPoint()))
                 .csrf(AbstractHttpConfigurer::disable);
         return http.build();
@@ -103,9 +114,9 @@ public class AuthorizationServerConfig {
     public RegisteredClientRepository registeredClientRepository(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder) {
         RegisteredClient registeredClient = RegisteredClient.withId(UUID.randomUUID().toString())
                 // 客户端id
-                .clientId(SecurityConstant.CLIENT_ID)
+                .clientId(ssoProperties.getClientId())
                 // 客户端秘钥，使用密码解析器加密
-                .clientSecret(SecurityConstant.CLIENT_SECRET)
+                .clientSecret(ssoProperties.getClientSecret())
                 .clientIdIssuedAt(Instant.now().atZone(ZoneId.systemDefault()).toInstant())
                 .clientSecretExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toInstant())
                 // 客户端认证方式，基于请求头的认证
@@ -114,7 +125,7 @@ public class AuthorizationServerConfig {
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-                .redirectUri(SecurityConstant.ADP_SSO_URI_PREFIX + SecurityConstant.LOGIN_CALLBACK_URI)
+                .redirectUri(ssoProperties.getAdpSsoUriPrefix() + SecurityConstant.LOGIN_CALLBACK_URI)
                 // 该客户端的授权范围，OPENID与PROFILE是IdToken的scope，获取授权时请求OPENID的scope时认证服务会返回IdToken
                 .scope(OidcScopes.OPENID)
                 .scope(OidcScopes.PROFILE)

@@ -6,6 +6,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.roshine.adp.security.service.constants.SecurityConstant;
+import com.roshine.adp.security.service.props.SsoProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,9 @@ import java.util.stream.Collectors;
 public class SsoController {
 
     @Autowired
+    private SsoProperties ssoProperties;
+
+    @Autowired
     private RegisteredClientRepository registeredClientRepository;
 
     @GetMapping(SecurityConstant.LOGIN_URI)
@@ -43,9 +47,9 @@ public class SsoController {
 
     @GetMapping(SecurityConstant.CLIENT_LOGIN_URI)
     public RedirectView login() {
-        RegisteredClient registeredClient = registeredClientRepository.findByClientId(SecurityConstant.CLIENT_ID);
+        RegisteredClient registeredClient = registeredClientRepository.findByClientId(ssoProperties.getClientId());
         String uri = registeredClient.getRedirectUris().stream().map(item -> "&redirect_uri=" + item).collect(Collectors.joining("&"));
-        String template = SecurityConstant.OAUTH_AUTHORIZE_URL + "?response_type=code&scope={}&client_id={}&state={}&redirect_uri={}";
+        String template = ssoProperties.getAdpSsoUriPrefix() + SecurityConstant.OAUTH_AUTHORIZE_URL + "?response_type=code&scope={}&client_id={}&state={}&redirect_uri={}";
         String authorizeUrl = StrUtil.format(template,
                 "message.read",
                 registeredClient.getClientId(),
@@ -64,9 +68,9 @@ public class SsoController {
         param.put("grant_type", "authorization_code");
         param.put("redirect_uri", SecurityConstant.LOGIN_CALLBACK_URI);
         param.put("code", code);
-        String url = SecurityConstant.OAUTH_TOKEN_URL;
+        String url = ssoProperties.getAdpSsoUriPrefix() + SecurityConstant.OAUTH_TOKEN_URL;
         String body = HttpRequest.post(url)
-                .basicAuth(SecurityConstant.CLIENT_ID, SecurityConstant.CLIENT_SECRET)
+                .basicAuth(ssoProperties.getClientId(), ssoProperties.getClientSecret())
                 .form(param)
                 .execute()
                 .body();

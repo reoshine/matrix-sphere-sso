@@ -5,8 +5,10 @@ import com.roshine.adp.base.core.utils.RedisUtils;
 import com.roshine.adp.security.service.constants.SecurityConstant;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +20,8 @@ import java.util.Optional;
  * @version 1.0.0
  * @date 2023-08-26 22:29
  */
+@Slf4j
+@Component
 public class SsoLogoutHandler implements LogoutHandler {
 
     @Override
