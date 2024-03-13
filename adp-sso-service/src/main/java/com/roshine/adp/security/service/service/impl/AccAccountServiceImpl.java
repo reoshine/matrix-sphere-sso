@@ -3,7 +3,6 @@ package com.roshine.adp.security.service.service.impl;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.roshine.adp.base.client.exception.Asserts;
 import com.roshine.adp.security.service.domain.AccAccountDO;
 import com.roshine.adp.security.service.manager.AccAccountManager;
 import com.roshine.adp.security.service.service.AccAccountService;
@@ -35,7 +34,7 @@ public class AccAccountServiceImpl implements AccAccountService {
 
     @Override
     public UserDetails loadUserByUsername(String accountNo) throws UsernameNotFoundException {
-        Asserts.assertTrue(StrUtil.isNotBlank(accountNo), "账号不可为空！");
+        Assert.isTrue(StrUtil.isNotBlank(accountNo), "账号不可为空！");
         AccAccountDO accountDO = accAccountManager.lambdaQuery().eq(AccAccountDO::getAccountNo, accountNo).one();
         Assert.isTrue(ObjectUtil.isNotEmpty(accountDO), () -> new RuntimeException("用户未找到"));
         String password = pw.encode(accountDO.getAccountPassword());

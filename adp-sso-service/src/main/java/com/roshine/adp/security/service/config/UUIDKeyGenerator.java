@@ -1,6 +1,6 @@
 package com.roshine.adp.security.service.config;
 
-import com.roshine.adp.base.client.utils.AdpCommonUtils;
+import com.roshine.adp.base.client.utils.CommonUtils;
 import org.springframework.security.crypto.keygen.StringKeyGenerator;
 
 /**
@@ -11,6 +11,6 @@ import org.springframework.security.crypto.keygen.StringKeyGenerator;
 public class UUIDKeyGenerator implements StringKeyGenerator {
     @Override
     public String generateKey() {
-        return AdpCommonUtils.getUuidToken();
+        return CommonUtils.getUuidToken();
     }
 }
