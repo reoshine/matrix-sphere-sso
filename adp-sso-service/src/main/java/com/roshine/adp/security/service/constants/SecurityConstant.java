@@ -74,7 +74,7 @@ public class SecurityConstant {
      */
     public final static String[] IGNORE_URI = {"/swagger-resources", "/**/doc.html", "/webjars/**", "/favicon.ico",
             "/v2/api-docs", "/v2/api-docs/**", "classpath:/META-INF/resources/**", "/oauth2/introspect",
-            "/oauth2/**", "/login/**", "/logout",
+            "/oauth2/**", "/login/**", "/logout", OAUTH_AUTHORIZE_URL,
             LOGIN_PAGE, LOGIN_PROCESSING_URI, LOGIN_URI, LOGIN_CALLBACK_URI, CLIENT_LOGIN_URI, LOGOUT_URI};
 
     /**

@@ -13,11 +13,13 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.io.Serial;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author roshine
@@ -39,7 +41,8 @@ public class UUIDOAuth2TokenGenerator implements OAuth2TokenGenerator<OAuth2Acce
         }
         RegisteredClient registeredClient = context.getRegisteredClient();
 
-        Instant issuedAt = Instant.now();
+        //Instant默认是UTC与东八区的北京时间差8小时
+        Instant issuedAt = Instant.now().plusMillis(TimeUnit.HOURS.toMillis(8));
         Instant expiresAt = issuedAt.plus(registeredClient.getTokenSettings().getAccessTokenTimeToLive());
 
         // @formatter:off
@@ -65,6 +68,8 @@ public class UUIDOAuth2TokenGenerator implements OAuth2TokenGenerator<OAuth2Acce
     }
 
     private static final class OAuth2AccessTokenClaims extends OAuth2AccessToken implements ClaimAccessor {
+        @Serial private static final long serialVersionUID = 4121952066501620083L;
+
         private final Map<String, Object> claims;
 
         private OAuth2AccessTokenClaims(TokenType tokenType, String tokenValue,

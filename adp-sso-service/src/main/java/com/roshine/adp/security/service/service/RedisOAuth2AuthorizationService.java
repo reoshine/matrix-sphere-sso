@@ -8,7 +8,6 @@ import com.roshine.adp.security.service.constants.SecurityConstant;
 import com.roshine.adp.security.service.mixin.module.OAuth2AuthorizationModule;
 import com.roshine.adp.security.service.util.ObjectMapperUtils;
 import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.http.converter.json.SpringHandlerInstantiator;
 import org.springframework.security.jackson2.SecurityJackson2Modules;
@@ -20,7 +19,6 @@ import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.jackson2.OAuth2AuthorizationServerJackson2Module;
-import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
@@ -33,8 +31,8 @@ import java.util.concurrent.TimeUnit;
  * @version 1.0.0
  * @date 2023-09-17 21:57
  */
-@Slf4j
-@Service
+//@Slf4j
+//@Service
 public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationService {
 
 

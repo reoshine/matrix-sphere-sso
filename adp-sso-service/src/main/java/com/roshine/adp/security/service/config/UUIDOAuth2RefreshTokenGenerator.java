@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 
 import java.time.Instant;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author roshine
@@ -24,7 +25,8 @@ public class UUIDOAuth2RefreshTokenGenerator implements OAuth2TokenGenerator<OAu
         if (!OAuth2TokenType.REFRESH_TOKEN.equals(context.getTokenType())) {
             return null;
         }
-        Instant issuedAt = Instant.now();
+//        Instant issuedAt = Instant.now();
+        Instant issuedAt = Instant.now().plusMillis(TimeUnit.HOURS.toMillis(8));
         Instant expiresAt = issuedAt.plus(context.getRegisteredClient().getTokenSettings().getRefreshTokenTimeToLive());
         return new OAuth2RefreshToken(this.refreshTokenGenerator.generateKey(), issuedAt, expiresAt);
     }
