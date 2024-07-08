@@ -91,7 +91,8 @@ public class AuthorizationServerConfig {
                 .formLogin(login -> login
                         .loginPage(SecurityConstant.LOGIN_URI)
                         .loginProcessingUrl(SecurityConstant.LOGIN_PROCESSING_URI)
-                        .successHandler(successHandler))
+//                        .successHandler(successHandler)
+                )
                 .logout(logout -> logout
 //                        .logoutUrl(SecurityConstant.LOGOUT_URI)
                         .addLogoutHandler(ssoLogoutHandler))

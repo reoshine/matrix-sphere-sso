@@ -4,12 +4,10 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.roshine.adp.security.service.constants.SecurityConstant;
 import com.roshine.adp.security.service.domain.AccAccountDO;
-import com.roshine.adp.security.service.props.SsoProperties;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -28,9 +26,6 @@ import java.io.IOException;
 @Slf4j
 @Component
 public class SsoLoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
-
-    @Autowired
-    private SsoProperties ssoProperties;
 
     private final RequestCache requestCache = new HttpSessionRequestCache();
 
