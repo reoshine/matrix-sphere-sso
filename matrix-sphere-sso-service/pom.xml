@@ -5,11 +5,11 @@
 
     <parent>
         <groupId>com.roshine.adp</groupId>
-        <artifactId>adp-sso</artifactId>
+        <artifactId>matrix-sphere-sso</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>adp-sso-service</artifactId>
+    <artifactId>matrix-sphere-sso-service</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
@@ -27,7 +27,7 @@
 
         <dependency>
             <groupId>com.roshine.adp</groupId>
-            <artifactId>adp-sso-client</artifactId>
+            <artifactId>matrix-sphere-sso-client</artifactId>
         </dependency>
 
         <dependency>

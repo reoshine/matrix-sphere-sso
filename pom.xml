@@ -5,11 +5,11 @@
 
     <parent>
         <groupId>com.roshine.adp</groupId>
-        <artifactId>adp-boot-dependencies</artifactId>
+        <artifactId>matrix-sphere-boot-dependencies</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>adp-sso</artifactId>
+    <artifactId>matrix-sphere-sso</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
@@ -50,22 +50,22 @@
 
             <dependency>
                 <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-sso-client</artifactId>
+                <artifactId>matrix-sphere-sso-client</artifactId>
                 <version>${adp-sso-client.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-sso-service</artifactId>
+                <artifactId>matrix-sphere-sso-service</artifactId>
                 <version>${adp-sso-service.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
 
     <modules>
-        <module>adp-sso-app</module>
-        <module>adp-sso-client</module>
-        <module>adp-sso-service</module>
+        <module>matrix-sphere-sso-app</module>
+        <module>matrix-sphere-sso-client</module>
+        <module>matrix-sphere-sso-service</module>
     </modules>
 
     <build>
