@@ -14,7 +14,7 @@ spring:
         file-extension: yaml
         refresh-enabled: true
         shared-configs:
-        - data-id: adp-sso.yaml
+        - data-id: matrix-sphere-sso.yaml
           group: ${spring.profiles.active}
           refresh: true
 

@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.roshine.adp</groupId>
+        <groupId>com.roshine.matrixsphere</groupId>
         <artifactId>matrix-sphere-boot-dependencies</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
@@ -14,20 +14,19 @@
     <packaging>pom</packaging>
 
     <properties>
-        <adp-base-core.version>1.0.0-SNAPSHOT</adp-base-core.version>
-        <adp-base-core-client.version>1.0.0-SNAPSHOT</adp-base-core-client.version>
-        <adp-sso-client.version>1.0.0-SNAPSHOT</adp-sso-client.version>
-        <adp-sso-service.version>1.0.0-SNAPSHOT</adp-sso-service.version>
-        <adp-management-client.version>1.0.0-SNAPSHOT</adp-management-client.version>
-        <auth-adp-core.version>1.0.0-SNAPSHOT</auth-adp-core.version>
+        <matrix-sphere-base-core.version>1.0.0-SNAPSHOT</matrix-sphere-base-core.version>
+        <matrix-sphere-base-core-client.version>1.0.0-SNAPSHOT</matrix-sphere-base-core-client.version>
+        <matrix-sphere-sso-client.version>1.0.0-SNAPSHOT</matrix-sphere-sso-client.version>
+        <matrix-sphere-sso-service.version>1.0.0-SNAPSHOT</matrix-sphere-sso-service.version>
+        <matrix-sphere-management-client.version>1.0.0-SNAPSHOT</matrix-sphere-management-client.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-base-core</artifactId>
-                <version>${adp-base-core.version}</version>
+                <groupId>com.roshine.matrixsphere</groupId>
+                <artifactId>matrix-sphere-base-core</artifactId>
+                <version>${matrix-sphere-base-core.version}</version>
             </dependency>
 
 <!--            <dependency>-->
@@ -37,27 +36,27 @@
 <!--            </dependency>-->
 
             <dependency>
-                <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-base-core-client</artifactId>
-                <version>${adp-base-core-client.version}</version>
+                <groupId>com.roshine.matrixsphere</groupId>
+                <artifactId>matrix-sphere-base-core-client</artifactId>
+                <version>${matrix-sphere-base-core-client.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>com.roshine.adp</groupId>
-                <artifactId>adp-management-client</artifactId>
-                <version>${adp-management-client.version}</version>
+                <groupId>com.roshine.matrixsphere</groupId>
+                <artifactId>matrix-sphere-management-client</artifactId>
+                <version>${matrix-sphere-management-client.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>com.roshine.adp</groupId>
+                <groupId>com.roshine.matrixsphere</groupId>
                 <artifactId>matrix-sphere-sso-client</artifactId>
-                <version>${adp-sso-client.version}</version>
+                <version>${matrix-sphere-sso-client.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>com.roshine.adp</groupId>
+                <groupId>com.roshine.matrixsphere</groupId>
                 <artifactId>matrix-sphere-sso-service</artifactId>
-                <version>${adp-sso-service.version}</version>
+                <version>${matrix-sphere-sso-service.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

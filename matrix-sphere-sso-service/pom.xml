@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.roshine.adp</groupId>
+        <groupId>com.roshine.matrixsphere</groupId>
         <artifactId>matrix-sphere-sso</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
@@ -15,8 +15,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.roshine.adp</groupId>
-            <artifactId>adp-base-core</artifactId>
+            <groupId>com.roshine.matrixsphere</groupId>
+            <artifactId>matrix-sphere-base-core</artifactId>
             <exclusions>
                 <exclusion>
                     <groupId>org.apache.dubbo</groupId>
@@ -26,7 +26,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.roshine.adp</groupId>
+            <groupId>com.roshine.matrixsphere</groupId>
             <artifactId>matrix-sphere-sso-client</artifactId>
         </dependency>
 
@@ -52,6 +52,6 @@
     </dependencies>
 
     <build>
-        <finalName>adp-sso-service</finalName>
+        <finalName>matrix-sphere-sso-service</finalName>
     </build>
 </project>

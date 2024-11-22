@@ -1,6 +1,6 @@
 package org.springframework.security.oauth2.server.authorization.authentication;
 
-import com.roshine.adp.security.service.config.UUIDKeyGenerator;
+import com.roshine.matrixsphere.sso.service.config.UUIDKeyGenerator;
 import org.springframework.lang.Nullable;
 import org.springframework.security.crypto.keygen.StringKeyGenerator;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
