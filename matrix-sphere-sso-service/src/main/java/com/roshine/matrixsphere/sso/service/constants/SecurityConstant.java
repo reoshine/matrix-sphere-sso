@@ -74,7 +74,7 @@ public class SecurityConstant {
      */
     public final static String[] IGNORE_URI = {"/swagger-resources", "/**/doc.html", "/webjars/**", "/favicon.ico",
             "/v2/api-docs", "/v2/api-docs/**", "classpath:/META-INF/resources/**", "/oauth2/introspect",
-            "/oauth2/**", "/login/**", "/logout", OAUTH_AUTHORIZE_URL,
+            "/oauth2/**", "/**/oauth2/**", "/login/**", "/logout", OAUTH_AUTHORIZE_URL,
             LOGIN_PAGE, LOGIN_PROCESSING_URI, LOGIN_URI, LOGIN_CALLBACK_URI, CLIENT_LOGIN_URI, LOGOUT_URI};
 
     /**
@@ -155,19 +155,19 @@ public class SecurityConstant {
     }
 
     public static String getStateToAuthorization(String state) {
-        return SecurityConstant.STATE_TO_AUTHORIZATION + generateKey(state);
+        return SecurityConstant.STATE_TO_AUTHORIZATION + state;
     }
 
     public static String getCodeToAuthorization(String code) {
-        return SecurityConstant.CODE_TO_AUTHORIZATION + generateKey(code);
+        return SecurityConstant.CODE_TO_AUTHORIZATION + code;
     }
 
     public static String getAccessToAuthorization(String accessToken) {
-        return SecurityConstant.ACCESS_TO_AUTHORIZATION + generateKey(accessToken);
+        return SecurityConstant.ACCESS_TO_AUTHORIZATION + accessToken;
     }
 
     public static String getRefreshToAuthorization(String refreshToken) {
-        return SecurityConstant.REFRESH_TO_AUTHORIZATION + generateKey(refreshToken);
+        return SecurityConstant.REFRESH_TO_AUTHORIZATION + refreshToken;
     }
 
     public static String getIdToCorrelations(String authorizationId) {

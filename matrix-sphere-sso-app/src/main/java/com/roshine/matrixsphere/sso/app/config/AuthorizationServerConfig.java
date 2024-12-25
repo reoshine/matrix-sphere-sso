@@ -157,7 +157,7 @@ public class AuthorizationServerConfig {
         return TokenSettings.builder()
                 .accessTokenFormat(OAuth2TokenFormat.REFERENCE)
                 .accessTokenTimeToLive(Duration.ofSeconds(3600))
-                .refreshTokenTimeToLive(Duration.ofSeconds(3600))
+                .refreshTokenTimeToLive(Duration.ofSeconds(36000))
                 .reuseRefreshTokens(true)
                 .build();
     }
