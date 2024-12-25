@@ -1,5 +1,6 @@
 package com.roshine.matrixsphere.sso.service.service;
 
+import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,6 +11,7 @@ import com.roshine.matrixsphere.sso.service.util.ObjectMapperUtils;
 import lombok.Setter;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.http.converter.json.SpringHandlerInstantiator;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.jackson2.SecurityJackson2Modules;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
@@ -125,11 +127,22 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     public OAuth2Authorization findByToken(String token, OAuth2TokenType tokenType) {
         Assert.hasText(token, "token cannot be empty");
         if (tokenType == null) {
-            return Optional.ofNullable(RedisUtils.get(SecurityConstant.getStateToAuthorization(token)))
-                    .or(() -> Optional.ofNullable(RedisUtils.get(SecurityConstant.getCodeToAuthorization(token))))
-                    .or(() -> Optional.ofNullable(RedisUtils.get(SecurityConstant.getAccessToAuthorization(token))))
-                    .or(() -> Optional.ofNullable(RedisUtils.get(SecurityConstant.getRefreshToAuthorization(token))))
-                    .map(this::findById).orElse(null);
+            String id = RedisUtils.get(SecurityConstant.getStateToAuthorization(token));
+            if (StrUtil.isBlank(id)) {
+                id = RedisUtils.get(SecurityConstant.getCodeToAuthorization(token));
+            }
+            if (StrUtil.isBlank(id)) {
+                id = RedisUtils.get(SecurityConstant.getAccessToAuthorization(token));
+            }
+            if (StrUtil.isBlank(id)) {
+                id = RedisUtils.get(SecurityConstant.getRefreshToAuthorization(token));
+            }
+            if (StrUtil.isBlank(id)) {
+                return null;
+            }
+            OAuth2Authorization authorization = findById(id);
+            boolean authenticated = ((UsernamePasswordAuthenticationToken)authorization.getAttributes().get("java.security.Principal")).isAuthenticated();
+            return authorization;
         } else if (OAuth2ParameterNames.STATE.equals(tokenType.getValue())) {
             return Optional.ofNullable(RedisUtils.get(SecurityConstant.getStateToAuthorization(token))).map(this::findById).orElse(null);
         } else if (OAuth2ParameterNames.CODE.equals(tokenType.getValue())) {
