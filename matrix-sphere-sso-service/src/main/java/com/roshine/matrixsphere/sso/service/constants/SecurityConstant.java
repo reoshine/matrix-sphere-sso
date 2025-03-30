@@ -82,7 +82,7 @@ public class SecurityConstant {
      */
     public final static String CACHE_TOKEN_PREFIX = "ADP-SSO:";
 
-    public static final String REGISTERED_CLIENT = "REGISTERED-CLIENT:";
+    public static final String REGISTERED_CLIENT = "REGISTERED-CLIENT";
 
     /**
      * 根据token类型、token查询时放入Redis中的key
