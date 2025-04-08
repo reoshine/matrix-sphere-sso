@@ -72,6 +72,8 @@
                 <configuration>
                     <delimiters>@</delimiters>
                     <useDefaultDelimiters>false</useDefaultDelimiters>
+                    <!-- 确保编码设置为UTF-8 -->
+                    <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
         </plugins>
