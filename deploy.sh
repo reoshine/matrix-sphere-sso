@@ -5,34 +5,48 @@
 #FileName： deploy.sh
 #Description：
 #********************************************************************
-imageName="adp-sso-service"
-loginSuccess="Login Succeeded"
-containerId=`docker ps -a | grep adp-sso-service | awk '{print $1}'`
-echo "容器id: " ${containerId}
-if [[ -n ${containerId} ]]
-  then
-    docker rm -f ${containerId}
-    echo "容器删除成功"
-  else
-    echo "没有正在运行的容器"
-fi
-oldImageID=`docker images -a|grep registry.baidubce.com/roshine/adp-sso-service|awk '{print $3}'`
-echo "待删除镜像ID: " ${oldImageID}
-if [[ -n ${oldImageID} ]]
-  then
-    docker rmi -f ${oldImageID}
-    echo "删除镜像成功"
-  else
-    echo "镜像不存在，跳过"
-fi
-buildImage=`docker build -f Dockerfile -t registry.baidubce.com/roshine/adp-sso-service:1.0.0 .`
-result=`docker login --username=1bf06fafd62c4e4da22dcee0e8dc73f7 --password=Lx90150@@ registry.baidubce.com`
-echo ${result}
-isSuccess=$(echo ${result} | grep "${loginSuccess}")
-if [[ "${isSuccess}" != "" ]]
-then
-  echo "登录镜像仓库成功"
-else
-  echo "登录镜像仓库失败"
-  exit 1
-fi
+# 严格错误处理
+set -euo pipefail
+# 参数接收
+REGISTRY=$1
+IMAGE_NAME=$2
+IMAGE_TAG=$3
+FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+CONTAINER_NAME="matrix-sphere-management-service"
+
+# 函数定义
+cleanup_old_container() {
+    local container_id
+    container_id=$(docker ps -aqf "name=${CONTAINER_NAME}")
+    if [ -n "$container_id" ]; then
+        echo "正在删除旧容器: $container_id"
+        docker rm -f "$container_id"
+    fi
+}
+
+cleanup_old_images() {
+    local image_ids
+    image_ids=$(docker images -q "${REGISTRY}/${IMAGE_NAME}")
+    if [ -n "$image_ids" ]; then
+        echo "正在删除旧镜像: $image_ids"
+        docker rmi -f "$image_ids"
+    fi
+}
+
+pull_new_image() {
+    echo "正在拉取新镜像: $FULL_IMAGE"
+    docker pull "$FULL_IMAGE"
+}
+
+start_new_container() {
+    echo "正在启动新容器: $CONTAINER_NAME"
+    docker run -d -p 7004:7004 -p 5435:5435 --name "$CONTAINER_NAME" --network matrix-server "$FULL_IMAGE"
+}
+
+# 执行流程
+cleanup_old_container
+cleanup_old_images
+pull_new_image
+start_new_container
+
+echo "部署成功完成"
