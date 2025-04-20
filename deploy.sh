@@ -12,7 +12,7 @@ REGISTRY=$1
 IMAGE_NAME=$2
 IMAGE_TAG=$3
 FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-CONTAINER_NAME="matrix-sphere-management-service"
+CONTAINER_NAME="matrix-sso-service"
 
 # 函数定义
 cleanup_old_container() {
@@ -40,7 +40,7 @@ pull_new_image() {
 
 start_new_container() {
     echo "正在启动新容器: $CONTAINER_NAME"
-    docker run -d -p 7004:7004 -p 5435:5435 --name "$CONTAINER_NAME" --network matrix-server "$FULL_IMAGE"
+    docker run -d -p 7001:7001 -p 5001:5001 --name "$CONTAINER_NAME" --network matrix-server "$FULL_IMAGE"
 }
 
 # 执行流程
