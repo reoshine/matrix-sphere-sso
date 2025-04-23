@@ -1,80 +1,82 @@
 node {
+    properties([
+            parameters([
+                    gitParameter(
+                            name: 'branch',
+                            type: 'PT_BRANCH',
+                            defaultValue: 'main',
+                            description: 'Git 分支',
+                            // branchFilter: '.*',
+                            sortMode: 'NONE',
+                            // quickFilterEnabled: false,
+                            selectedValue: 'DEFAULT',
+                            useRepository: 'http://192.168.0.91:8088/matrixsphere/matrix-sphere-sso.git'
+                    ),
+                    choice(name: 'deployEnv', choices: ['dev', 'prod'], description: '部署环境')
+            ])
+    ])
+
+    String selectedBranch = params.branch.replaceAll('origin/', '')
+    String imageTag = "${selectedBranch}"
+    String registry = "192.168.0.91:5100"
+    String imageName = "matrixsphere/matrix-sso-service"
+    String fullImageName = "${registry}/${imageName}:${imageTag}"
+
     stage("Hello") {
         echo "Hello World"
     }
 
     stage("git pull") {
-        echo "本次构建选择的分支是：$branch"
-        checkout([$class: "GitSCM", branches: [[name: "$branch"]], extensions: [], userRemoteConfigs: [[credentialsId: "367740e9-1c41-49e5-9ecc-c2be9cde5fbb",
-                                                                                                        url: "https://gitee.com/bokehip/bk-ywrh-api.git"]]])
+        echo "本次构建选择的分支是：${params.branch}"
+        checkout([$class: "GitSCM",
+                  branches: [[name: "${params.branch}"]],
+                  userRemoteConfigs: [[
+                                              url: "http://192.168.0.91:8088/matrixsphere/matrix-sphere-sso.git",
+                                              credentialsId: "e2804a17-90fa-4c8c-8f30-5985b4e5bb4c"
+                                      ]]])
     }
 
-    stage("maven build") {
-        sh "mvn clean package -P${params.deployEnv} -Dmaven.test.skip=true"
+    stage("build images") {
+        sh "mvn clean install -U -P${params.deployEnv} -Dmaven.test.skip=true"
+        echo "maven打包成功"
+
+        // 构建Docker镜像
+        sh "docker build -t ${fullImageName} ."
+    }
+
+    stage("push image") {
+        withCredentials([usernamePassword(
+                credentialsId: 'harbor-credentials',
+                usernameVariable: 'DOCKER_USER',
+                passwordVariable: 'DOCKER_PASS')]) {
+            sh """
+                docker login -u ${DOCKER_USER} -p ${DOCKER_PASS} http://${registry}
+                docker push ${fullImageName}
+            """
+        }
     }
 
     stage("deploy service") {
-        def configName = '90.119'
-        if (params.deployEnv == 'ywstaging') {
-            configName = 'ywrh_prod'
-        }
-        sshPublisher(publishers: [sshPublisherDesc(
-                configName: configName,
-                transfers: [sshTransfer(
-                        cleanRemote: false,
-                        excludes: '',
-                        execCommand: '''
-                        imageName="adp-sso-service"
-                        loginSuccess="Login Succeeded"
-                        containerId=`docker ps -a | grep adp-sso-service | awk '{print $1}'`
-                        echo "容器id: " ${containerId}
-                        if [[ -n ${containerId} ]]
-                          then
-                            docker rm -f ${containerId}
-                            echo "容器删除成功"
-                          else
-                            echo "没有正在运行的容器"
-                        fi
-                        oldImageID=`docker images -a|grep registry.baidubce.com/roshine/adp-sso-service|awk '{print $3}'`
-                        echo "待删除镜像ID: " ${oldImageID}
-                        if [[ -n ${oldImageID} ]]
-                          then
-                            docker rmi -f ${oldImageID}
-                            echo "删除镜像成功"
-                          else
-                            echo "镜像不存在，跳过"
-                        fi
-                        cd /usr/local/docker/project/adp-sso
-                        pwd
-                        buildImage=`docker build -f Dockerfile -t http://192.168.0.91:5100/matrixpshere/adp-sso-service:1.0.0 .`
-                        result=`docker login -u admin -p Harbor12345 http://192.168.0.91:5100`
-                        echo ${result}
-                        isSuccess=$(echo ${result} | grep "${loginSuccess}")
-                        if [[ "${isSuccess}" != "" ]]
-                        then
-                          echo "登录镜像仓库成功"
-                        else
-                          echo "登录镜像仓库失败"
-                          exit 1
-                        fi
-                        docker run -d -p 7001:7001 -p 5432:5432 --restart=always --network matrix-server --name adp-sso-service http://192.168.0.91:5100/matrixpshere/adp-sso-service:1.0.0
-            
-                        ''',
-                        execTimeout: 120000,
-                        flatten: false,
-                        makeEmptyDirs: false,
-                        noDefaultExcludes: false,
-                        patternSeparator: '[, ]+',
-                        remoteDirectory: '',
-                        remoteDirectorySDF: false,
-                        removePrefix: 'yw-business/yw-execute/target/',
-                        sourceFiles: 'yw-business/yw-execute/target/yw-execute-1.0.jar'
-                )],
-                usePromotionTimestamp: false,
-                useWorkspaceInPromotion: false,
-                verbose: true
-        )])
+        sshPublisher(
+                publishers: [sshPublisherDesc(
+                        configName: 'matrix-server',
+                        transfers: [sshTransfer(
+                                cleanRemote: false,
+                                execCommand: """
+                        cd /usr/local/docker/project/matrix-sso
+                        chmod +x deploy.sh
+                        sh deploy.sh ${registry} ${imageName} ${imageTag}
+                    """,
+                                execTimeout: 120000,
+                                remoteDirectory: 'matrix-sso',
+                                sourceFiles: 'deploy.sh'
+                        )],
+                        verbose: true
+                )]
+        )
+        echo "容器启动成功"
     }
+
     stage("clean workspace") {
         deleteDir()
         dir("${workspace}@tmp") {
