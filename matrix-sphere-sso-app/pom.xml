@@ -112,7 +112,7 @@
         <profile>
             <id>prd</id>
             <properties>
-                <profiles.active>prd</profiles.active>
+                <profiles.active>prod</profiles.active>
             </properties>
         </profile>
     </profiles>
