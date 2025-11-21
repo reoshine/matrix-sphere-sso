@@ -3,49 +3,281 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>欢迎登录 | MatrixSphere 运维管理平台</title>
+    <title>登录 | MatrixSphere 统一运维平台</title>
 
-    <link rel="stylesheet" href="//cdn.staticfile.org/twitter-bootstrap/4.5.0/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" type="text/css" th:href="@{/css/sweet-alert.css}"/>
-    <link rel="stylesheet" type="text/css" th:href="@{/css/login.css}">
     <link rel="icon" th:href="@{/images/favicon.ico}">
+
+    <style>
+        /* 1. 全局重置 - 保持与内部系统一致的字体 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body, html {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+            background-color: #f0f2f5; /* 核心：与内部系统一致的浅灰底色 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #303133;
+        }
+
+        /* 2. 登录主容器 - 经典的左右/上下结构 */
+        .login-wrapper {
+            display: flex;
+            width: 960px;
+            height: 550px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05); /* 极其克制的商务阴影 */
+            overflow: hidden;
+        }
+
+        /* 3. 左侧：品牌视觉区 (Matrix 隐喻) */
+        .brand-section {
+            width: 50%;
+            background: linear-gradient(135deg, #1e58ff 0%, #003eb3 100%); /* 专业蓝 */
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px;
+            color: #fff;
+        }
+
+        /* 背景装饰纹理 - 模拟服务器机架/矩阵节点 */
+        .brand-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                    radial-gradient(rgba(255,255,255,0.15) 1.5px, transparent 1.5px),
+                    radial-gradient(rgba(255,255,255,0.15) 1.5px, transparent 1.5px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            opacity: 0.3;
+        }
+
+        /* 装饰性几何线条 */
+        .matrix-line {
+            position: absolute;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+        }
+        .line-1 { top: 20%; left: 10%; width: 60%; height: 2px; }
+        .line-2 { top: 25%; left: 10%; width: 40%; height: 2px; }
+        .line-3 { bottom: 20%; right: 10%; width: 50%; height: 2px; }
+
+        .brand-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand-logo {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .brand-desc {
+            font-size: 16px;
+            line-height: 1.8;
+            opacity: 0.85;
+            font-weight: 300;
+        }
+
+        /* 4. 右侧：表单区 */
+        .form-section {
+            width: 50%;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background-color: #ffffff;
+        }
+
+        .form-header {
+            margin-bottom: 40px;
+        }
+
+        .form-title {
+            font-size: 26px;
+            font-weight: 600;
+            color: #1f2d3d;
+            margin-bottom: 10px;
+        }
+
+        .form-subtitle {
+            color: #909399;
+            font-size: 14px;
+        }
+
+        /* 5. 输入框样式 - 100% 仿 Element Plus */
+        .form-item {
+            margin-bottom: 24px;
+        }
+
+        .input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            transition: all 0.3s;
+            background: #fff; /* 明确指定白底 */
+        }
+
+        .input-container:hover {
+            border-color: #c0c4cc;
+        }
+
+        .input-container:focus-within {
+            border-color: #409EFF;
+            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.1); /* 极淡的聚焦光环 */
+        }
+
+        .input-icon {
+            padding: 0 15px;
+            color: #909399;
+            font-size: 16px;
+        }
+
+        .custom-input {
+            flex: 1;
+            height: 42px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            color: #606266;
+            background: transparent; /* 背景透明，透出父容器的白色 */
+            padding-right: 15px;
+        }
+
+        /* * 核心修复：Autofill 完美融合
+         * 强制浏览器填充背景色为纯白 (#ffffff)
+         * 这样与我们的白色输入框背景完全一致，看不出任何痕迹
+         */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active  {
+            -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+            -webkit-text-fill-color: #606266 !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* 6. 按钮 */
+        .submit-btn {
+            width: 100%;
+            height: 42px;
+            background-color: #409EFF; /* Element 主色 */
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.3s;
+            letter-spacing: 1px;
+        }
+
+        .submit-btn:hover {
+            background-color: #66b1ff;
+        }
+
+        .submit-btn:active {
+            background-color: #3a8ee6;
+        }
+
+        /* 7. 页脚版权 */
+        .footer-copyright {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            color: #909399;
+            font-size: 12px;
+        }
+
+    </style>
 </head>
 <body>
 
-<div class="bg"></div> <div class="showBox">
-    <h1 style="font-size: 80px">MatrixSphere</h1>
-    <h3 style="font-size: 50px">欢迎登录MatrixSphere运维管理平台</h3>
+<div class="login-wrapper">
+
+    <div class="brand-section">
+        <div class="matrix-line line-1"></div>
+        <div class="matrix-line line-2"></div>
+        <div class="matrix-line line-3"></div>
+
+        <div class="brand-content">
+            <div class="brand-logo">
+                <i class="fas fa-cube"></i> MatrixSphere
+            </div>
+            <div class="brand-desc">
+                企业级自动化运维与持续集成平台<br>
+                Connecting Infrastructure, Empowering Deployment.
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-header">
+            <div class="form-title">账号登录</div>
+            <div class="form-subtitle">请使用管理员账号访问控制台</div>
+        </div>
+
+        <form id="loginForm" th:action="@{/authentication/login}" method="post">
+            <div class="form-item">
+                <div class="input-container">
+                    <span class="input-icon"><i class="far fa-user"></i></span>
+                    <input
+                            type="text"
+                            name="username"
+                            class="custom-input"
+                            placeholder="请输入用户名"
+                            autocomplete="off"
+                            required>
+                </div>
+            </div>
+
+            <div class="form-item">
+                <div class="input-container">
+                    <span class="input-icon"><i class="fas fa-lock"></i></span>
+                    <input
+                            type="password"
+                            name="password"
+                            class="custom-input"
+                            placeholder="请输入密码"
+                            required>
+                </div>
+            </div>
+
+            <button id="submitBtn" type="submit" class="submit-btn">
+                立即登录
+            </button>
+        </form>
+    </div>
 </div>
-<div class="loginBox">
-    <h2 class="loginBox-title">登录</h2>
-    <form id="loginForm" th:action="@{/authentication/login}" method="post">
-        <div class="item">
-            <label class="item-label">用户名 |</label>
-            <label class="item-label-input">
-                <input class="form-input" placeholder="请输入用户名" name="username" type="text" autocomplete="off" required>
-            </label>
-        </div>
-        <div class="item">
-            <label class="item-label">密 &emsp;码 |</label>
-            <label class="item-label-input">
-                <input class="form-input"  placeholder="请输入密码" name="password" type="password" required>
-            </label>
-        </div>
-        <button id="submitBtn" class="btn">
-            确认
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
-    </form>
+
+<div class="footer-copyright">
+    &copy; 2025 MatrixSphere Operations Platform. All Rights Reserved.
 </div>
 
 <script src="//libs.baidu.com/jquery/2.0.0/jquery.min.js"></script>
-<script src="//cdn.bootcdn.net/ajax/libs/popper.js/1.16.1/umd/popper.min.js"></script>
-<script src="//cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.0/js/bootstrap.min.js"></script>
 <script src="//cdn.bootcdn.net/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-<script src="//cdn.bootcss.com/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
+
+<script>
+    $("#loginForm").submit(function(e){
+        const btn = $("#submitBtn");
+        btn.text('正在验证...');
+        btn.css('opacity', '0.7');
+        btn.css('cursor', 'not-allowed');
+    });
+</script>
 
 </body>
 </html>
