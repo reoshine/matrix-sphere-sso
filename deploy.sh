@@ -40,7 +40,7 @@ pull_new_image() {
 
 start_new_container() {
     echo "正在启动新容器: $CONTAINER_NAME"
-    docker run -d -p 7001:7001 -p 5001:5001 --restart=always --name "$CONTAINER_NAME" --network matrix-server "$FULL_IMAGE"
+    docker run -d -p 7001:7001 -p 5001:5001 --restart=always --name "$CONTAINER_NAME" --network matrix-server -e JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1" "$FULL_IMAGE"
 }
 
 # 执行流程
